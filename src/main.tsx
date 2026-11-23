@@ -5,8 +5,11 @@ import { ServicesProvider } from '@/app/ServicesProvider';
 import { routes } from '@/app/routes';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { readAppConfig } from '@/lib/config';
+import { registerServiceWorker } from '@/lib/registerServiceWorker';
 import { createLocalServices } from '@/services/local/createLocalServices';
 import './index.css';
+
+registerServiceWorker();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "pl.pigoowa.app",
+      "sha256_cert_fingerprints": ["ZASTĄP:AA:BB:...:odcisk_SHA-256_z_Google_Play_Console"]
+    }
+  }
+]
