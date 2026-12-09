@@ -3,8 +3,11 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "pl.pigoowa.app",
-      "sha256_cert_fingerprints": ["ZASTĄP:AA:BB:...:odcisk_SHA-256_z_Google_Play_Console"]
+      "package_name": "pl.pigoowa",
+      "sha256_cert_fingerprints": [
+        "27:7D:98:F2:22:2A:43:F4:AF:2C:0D:E6:FB:BC:1D:00:E8:B0:28:A8:1C:47:CA:2F:4B:BE:B0:F8:67:7D:CC:12",
+        "17:20:99:4C:23:0F:08:66:D7:2C:A6:0D:82:C0:9E:26:09:FB:EB:63:F5:CA:95:DC:20:F5:BD:65:DF:61:3A:2A"
+      ]
     }
   }
 ]
