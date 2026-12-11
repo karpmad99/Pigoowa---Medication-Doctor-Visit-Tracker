@@ -1,5 +1,8 @@
 # Publikacja na Google Play (TWA)
 
+> **Uwaga:** od wersji z przypomnieniami aplikacja w Google Play jest natywna (Capacitor), a nie TWA: patrz [docs/ANDROID.md](ANDROID.md).
+> Ten dokument opisuje pierwszą, już zrealizowaną drogę (Bubblewrap) oraz kroki konsoli Play, które dotyczą obu wersji (karta sklepu, polityka prywatności, formularze).
+
 Aplikacja jest instalowalną PWA (`public/manifest.webmanifest`, `public/sw.js`, ikony w `public/icons/`).
 Do Google Play trafia jako **Trusted Web Activity**: cienka paczka Androida otwierająca wdrożoną stronę
 pełnoekranowo. Zmiany w kodzie wdrażasz przez Vercel, bez nowej wersji w sklepie.

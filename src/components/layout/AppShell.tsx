@@ -1,22 +1,34 @@
 import { NavLink, Outlet } from 'react-router';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useAppMode } from '@/app/appMode';
+import { ReminderSync } from '@/features/reminders/components/ReminderSync';
+import { useReminderServices } from '@/features/reminders/context';
 import { AccountBar } from './AccountBar';
 import { DemoBanner } from './DemoBanner';
 import { MigrationNotice } from './MigrationNotice';
 import { SafetyNote } from './SafetyNote';
 
-const navigationItems: readonly {
+interface NavigationItem {
   to: string;
   label: string;
   icon: IconName;
   end: boolean;
-}[] = [
+}
+
+const navigationItems: readonly NavigationItem[] = [
   { to: '/', label: 'Pulpit', icon: 'dashboard', end: true },
   { to: '/doses', label: 'Dawki', icon: 'clock', end: false },
   { to: '/medications', label: 'Leki', icon: 'pill', end: false },
   { to: '/appointments', label: 'Wizyty', icon: 'calendar', end: false },
 ];
+
+// Only where the phone can raise reminders (the Android app): a browser cannot, so it is not offered there.
+const remindersItem: NavigationItem = {
+  to: '/reminders',
+  label: 'Alarmy',
+  icon: 'bell',
+  end: false,
+};
 
 // One <nav> serves both layouts, so assistive technology never meets duplicate navigation:
 // a bar fixed to the bottom of the screen on phones, a vertical list in the sidebar from the
@@ -33,8 +45,11 @@ const navLinkClasses =
 
 export function AppShell() {
   const mode = useAppMode();
+  const remindersSupported = useReminderServices().scheduler.isSupported();
+  const items = remindersSupported ? [...navigationItems, remindersItem] : navigationItems;
   return (
     <div className="flex min-h-dvh flex-col md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+      <ReminderSync />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold focus:text-brand-700 focus:shadow-lg"
@@ -56,8 +71,10 @@ export function AppShell() {
           aria-label="Główna nawigacja"
           className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface md:static md:border-t-0 md:px-3"
         >
-          <ul className="grid grid-cols-4 md:grid-cols-1 md:gap-1">
-            {navigationItems.map((item) => (
+          <ul
+            className={`grid ${remindersSupported ? 'grid-cols-5' : 'grid-cols-4'} md:grid-cols-1 md:gap-1`}
+          >
+            {items.map((item) => (
               <li key={item.to}>
                 <NavLink to={item.to} end={item.end} className={navLinkClasses}>
                   <Icon name={item.icon} />

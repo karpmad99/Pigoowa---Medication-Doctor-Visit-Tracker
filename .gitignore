@@ -9,3 +9,8 @@ test-results
 !.env.example
 .DS_Store
 *.log
+
+# Android app (Capacitor): signing material never goes into Git.
+android/keystore.properties
+*.keystore
+*.jks

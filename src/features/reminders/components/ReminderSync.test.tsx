@@ -1,0 +1,170 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { ServicesProvider } from '@/app/ServicesProvider';
+import { useServices } from '@/hooks/useServices';
+import { createFakeReminderServices, createFakeScheduler } from '@/test/fakeReminders';
+import { makeDoseLog, makeMedication, scheduleTime } from '@/test/fixtures';
+import { createTestServices } from '@/test/services';
+import { asLocalTime } from '@/utils/date';
+import { ReminderServicesContext } from '../context';
+import { ReminderSync } from './ReminderSync';
+
+// The test clock says 12:00 on 15 October 2026 in Warsaw.
+const evening = makeMedication({ scheduleTimes: [scheduleTime('t', '20:00')] });
+
+function Writer() {
+  const { repositories } = useServices();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void repositories.doseLogs.upsert(makeDoseLog({ scheduledTime: asLocalTime('20:00') }));
+      }}
+    >
+      zapisz dawkę
+    </button>
+  );
+}
+
+async function renderSync(options: { supported?: boolean; withMedication?: boolean } = {}) {
+  const services = createTestServices();
+  const scheduler = createFakeScheduler({ supported: options.supported ?? true });
+  const reminders = createFakeReminderServices(scheduler);
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        element: (
+          <>
+            <ReminderSync />
+            <Writer />
+          </>
+        ),
+      },
+      { path: '/doses', element: <p>strona dawek</p> },
+    ],
+    { initialEntries: ['/'] },
+  );
+  if (options.withMedication === true) await services.repositories.medications.create(evening);
+  render(
+    <ReminderServicesContext value={reminders}>
+      <ServicesProvider services={services}>
+        <RouterProvider router={router} />
+      </ServicesProvider>
+    </ReminderServicesContext>,
+  );
+  return { services, scheduler, reminders, router };
+}
+
+const lastPlan = (scheduler: ReturnType<typeof createFakeScheduler>) =>
+  scheduler.replaceAll.mock.calls.at(-1)?.[0] ?? [];
+
+const keysOf = (scheduler: ReturnType<typeof createFakeScheduler>) =>
+  lastPlan(scheduler).map((reminder) => reminder.key);
+
+describe('ReminderSync', () => {
+  it('does nothing where reminders are not supported', async () => {
+    const { scheduler } = await renderSync({ supported: false });
+    await act(() => Promise.resolve());
+    expect(scheduler.replaceAll).not.toHaveBeenCalled();
+    expect(scheduler.checkPermission).not.toHaveBeenCalled();
+  });
+
+  it('schedules the reminders when the application opens', async () => {
+    const { scheduler } = await renderSync({ withMedication: true });
+    await waitFor(() => {
+      expect(keysOf(scheduler)).toContain('dose:2026-10-15T20:00#0');
+    });
+  });
+
+  it('renews the plan after a write, so a recorded dose loses its reminders', async () => {
+    const { scheduler } = await renderSync({ withMedication: true });
+    await waitFor(() => {
+      expect(keysOf(scheduler)).toContain('dose:2026-10-15T20:00#0');
+    });
+
+    // The write goes through the services the components use, so it is announced.
+    await act(async () => {
+      screen.getByRole('button', { name: 'zapisz dawkę' }).click();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(keysOf(scheduler)).not.toContain('dose:2026-10-15T20:00#0');
+    });
+  });
+
+  it('renews the plan when the application comes back to the front', async () => {
+    const { scheduler } = await renderSync();
+    await waitFor(() => {
+      expect(scheduler.replaceAll).toHaveBeenCalledTimes(1);
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => {
+      expect(scheduler.replaceAll).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('opens the page of a tapped reminder and silences the repeats of its dose', async () => {
+    const { scheduler, reminders, router } = await renderSync();
+    await waitFor(() => {
+      expect(scheduler.replaceAll).toHaveBeenCalled();
+    });
+
+    act(() => {
+      scheduler.open({ route: '/doses', slotKey: 'dose:2026-10-15T20:00' });
+    });
+
+    expect(await screen.findByText('strona dawek')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/doses');
+    expect(scheduler.cancelSlot).toHaveBeenCalledWith('dose:2026-10-15T20:00');
+    expect(reminders.acknowledged.get().has('dose:2026-10-15T20:00')).toBe(true);
+  });
+
+  it('opens the page of a tapped reminder that is not a dose without silencing anything', async () => {
+    const { scheduler, reminders } = await renderSync();
+    await waitFor(() => {
+      expect(scheduler.replaceAll).toHaveBeenCalled();
+    });
+
+    act(() => {
+      scheduler.open({ route: '/doses', slotKey: null });
+    });
+
+    expect(await screen.findByText('strona dawek')).toBeInTheDocument();
+    expect(scheduler.cancelSlot).not.toHaveBeenCalled();
+    expect(reminders.acknowledged.get().size).toBe(0);
+  });
+
+  it('does not disturb the screen when scheduling fails', async () => {
+    const services = createTestServices();
+    await services.repositories.medications.create(evening);
+    const scheduler = createFakeScheduler();
+    scheduler.replaceAll.mockRejectedValue(new Error('phone said no'));
+    const reminders = createFakeReminderServices(scheduler);
+    const router = createMemoryRouter([
+      {
+        path: '/',
+        element: (
+          <>
+            <ReminderSync />
+            <p>ekran</p>
+          </>
+        ),
+      },
+    ]);
+    render(
+      <ReminderServicesContext value={reminders}>
+        <ServicesProvider services={services}>
+          <RouterProvider router={router} />
+        </ServicesProvider>
+      </ReminderServicesContext>,
+    );
+
+    await waitFor(() => {
+      expect(scheduler.replaceAll).toHaveBeenCalled();
+    });
+    expect(screen.getByText('ekran')).toBeInTheDocument();
+  });
+});

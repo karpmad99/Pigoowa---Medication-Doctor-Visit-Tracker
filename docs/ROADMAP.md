@@ -599,9 +599,9 @@ Completion criteria:
 
 Reminders (see "Dose reminders" below) · low-stock notifications · recurring appointment reminders · weekly/interval schedules · improved mobile experience (PWA) · deeper accessibility review · monitoring · additional tests.
 
-### Dose reminders (future requirement; nothing of this exists yet)
+### Dose reminders (implemented for the Android app; see docs/ANDROID.md)
 
-Recorded now so it is not lost; **not part of the MVP and not started**. The wording to keep in the product: a reminder helps, it does not guarantee anything.
+**Status:** implemented in the Android app only (Capacitor, local notifications scheduled with the phone's alarm system), for doses, visits and low stock; see [docs/ANDROID.md](ANDROID.md) for what it does, what is deliberately missing (action buttons in the notification, a custom alarm sound, quiet hours) and what must be checked on a real phone. The web version has none. The wording to keep in the product: a reminder helps, it does not guarantee anything.
 
 Requirements as stated by the product owner:
 - On a phone, a reminder should play a clear, noticeable sound.
