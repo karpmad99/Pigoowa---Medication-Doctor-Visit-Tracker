@@ -12,6 +12,7 @@ import { EditMedicationPage } from '@/pages/EditMedicationPage';
 import { MedicationDetailsPage } from '@/pages/MedicationDetailsPage';
 import { MedicationsPage } from '@/pages/MedicationsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { RemindersPage } from '@/pages/RemindersPage';
 
 // The component preview and the data page exist only while developing: `import.meta.env.DEV` is replaced by the
 // literal `false` in production builds, so this route and its page are dropped from the bundle.
@@ -46,6 +47,7 @@ export const applicationPages: RouteObject[] = [
   { path: 'appointments', element: <AppointmentsPage /> },
   { path: 'appointments/new', element: <AddAppointmentPage /> },
   { path: 'appointments/:appointmentId/edit', element: <EditAppointmentPage /> },
+  { path: 'reminders', element: <RemindersPage /> },
   ...developmentRoutes,
   { path: '*', element: <NotFoundPage /> },
 ];

@@ -1,0 +1,77 @@
+# Aplikacja na Androida (Capacitor) i przypomnienia
+
+Do Google Play trafia teraz **natywna aplikacja** (Capacitor), a nie Trusted Web Activity. To ta sama aplikacja webowa:
+`npm run build` pakuje ją **do środka** aplikacji (działa bez internetu, nie zależy od Vercela), a system Androida sam pokazuje
+powiadomienia o lekach, wizytach i kończących się zapasach, także gdy aplikacja jest zamknięta. Przeglądarka tego nie umie,
+dlatego przypomnienia istnieją tylko tutaj (w przeglądarce strona „Alarmy” mówi o tym i nie pokazuje przełączników).
+
+Nazwa pakietu zostaje `pl.pigoowa`, więc to **aktualizacja** tej samej aplikacji w Play Console, podpisana tym samym kluczem uploadu.
+Plik `public/.well-known/assetlinks.json` i droga Bubblewrap z `docs/PLAY_STORE.md` nie są już potrzebne do działania aplikacji.
+
+## Co robi aplikacja
+
+- **Dawki:** jedno powiadomienie na godzinę, także gdy kilka leków przypada o tej samej porze. Bez odpowiedzi powtarza się co 5–30 min
+  (domyślnie 10 min, 3 razy, ale nigdy za następną dawką tego dnia). Dotknięcie powiadomienia uciszają jego powtórki, a dawkę oznaczasz
+  w aplikacji (wtedy znikają też wszystkie powiadomienia tej dawki).
+- **Wizyty:** wieczorem dzień przed (18:00) i godzinę przed, tylko dla wizyt o statusie „zaplanowana”.
+- **Zapas:** raz dziennie o wybranej porze, dopóki szacunek mówi, że lek się kończy (ta sama reguła co na pulpicie: własny próg albo mniej niż 7 dni).
+- Plan jest liczony z danych (`src/features/reminders/logic/planReminders.ts`, czysta funkcja z testami) na **7 dni do przodu** i odnawiany
+  przy każdym otwarciu aplikacji, powrocie na pierwszy plan i każdym zapisie danych. Po restarcie telefonu przywraca go wtyczka.
+- Ustawienia (włączanie, powtórki, godzina zapasów) są **na telefonie**, nie na koncie.
+
+Przypomnienie pomaga i niczego nie gwarantuje (oszczędzanie baterii, „Nie przeszkadzać”, wyłączone powiadomienia). Aplikacja mówi to w ekranie „Alarmy”.
+
+## Czego jeszcze nie ma (świadomie)
+
+- Przycisków „Wzięłam/em” i „Odłóż” w samym powiadomieniu. Na razie dotknięcie otwiera aplikację na właściwym ekranie.
+- Własnego dźwięku alarmu: używany jest domyślny dźwięk kanału „Przypomnienia o lekach” (ważność: najwyższa). Użytkownik zmienia go w ustawieniach
+  systemowych aplikacji.
+- Godzin ciszy. Swipe powiadomienia nie zatrzymuje powtórek (Android nie daje o tym znać aplikacji).
+- Przeniesienia danych z wersji przeglądarkowej/TWA: dane są w `localStorage` danej aplikacji, więc nowa aplikacja startuje pusta.
+
+## Budowanie (Windows)
+
+Potrzebne: Node 22, **Android Studio** (zawiera JDK 21 i Android SDK; Capacitor 8 wymaga **JDK 21**, JDK 17 z Bubblewrap nie wystarczy).
+
+```powershell
+npm ci
+npm run android:sync
+npm run android:open
+```
+
+`android:sync` buduje aplikację webową i kopiuje ją do projektu `android/`. `android:open` otwiera Android Studio.
+
+### Podpisany pakiet dla Google Play
+
+1. Skopiuj `android/keystore.properties.example` jako `android/keystore.properties` i wpisz ścieżkę do `android.keystore` (ten sam klucz uploadu,
+   którym wgrałeś pierwszą wersję), alias `android` i hasła. Plik jest w `.gitignore`. **Nigdy nie commituj klucza ani haseł.**
+2. W Android Studio: **Build → Generate Signed App Bundle** (albo w terminalu `cd android` i `.\gradlew bundleRelease`).
+3. Plik: `android/app/build/outputs/bundle/release/app-release.aab`. Wgraj go w Play Console.
+
+### Numer wersji
+
+`android/app/build.gradle`: `versionCode` musi być **wyższy niż każda wcześniej wgrana paczka** (TWA miało 2, więc teraz jest 3), `versionName` to etykieta.
+Zwiększaj `versionCode` przy każdym wgraniu.
+
+### Wersja demonstracyjna czy z kontami
+
+Bez pliku `.env` powstaje wersja demonstracyjna (dane tylko w telefonie). Z `VITE_SUPABASE_URL` i `VITE_SUPABASE_ANON_KEY` wersja z kontami, ale **logowanie w aplikacji
+natywnej nie było sprawdzane** (adresy z maili wskazują na stronę, nie na aplikację). Do pierwszego wydania zalecana jest wersja demonstracyjna.
+
+## Co sprawdzić na telefonie przed wydaniem (nie dało się tego sprawdzić w chmurze)
+
+Testy automatyczne obejmują planowanie, odnawianie i ekran ustawień. Samo pokazanie powiadomienia robi system, więc to trzeba zobaczyć na urządzeniu:
+
+1. Ekran **Alarmy**: zgoda na powiadomienia (Android 13+ pyta systemowym oknem), „Wyślij próbne powiadomienie” pojawia się po kilku sekundach, z dźwiękiem.
+2. Lek za 2–3 minuty: powiadomienie o czasie, powtórki co 5 min, dotknięcie uciszają powtórki, oznaczenie dawki usuwa kolejne.
+3. Zamknij aplikację całkiem (przesuń z listy ostatnich), zaplanuj lek na za kilka minut: powiadomienie nadal przychodzi.
+4. Uruchom telefon ponownie: zaplanowane przypomnienia nadal są.
+5. Zmień strefę czasu telefonu i otwórz aplikację: godziny się przeliczają.
+6. Android 12+: ekran „Alarmy” pokazuje ostrzeżenie o niedokładnych alarmach, dopóki nie zezwolisz na „Alarmy i przypomnienia”.
+7. Producenci z agresywnym oszczędzaniem baterii (Xiaomi, Huawei, Samsung, OnePlus) mogą ubijać alarmy: sprawdź na swoim telefonie.
+
+## Play Console
+
+- **Uprawnienie do dokładnych alarmów** (`SCHEDULE_EXACT_ALARM`): Play może poprosić o deklarację. Uzasadnienie: przypomnienia o lekach o godzinach ustawionych przez użytkownika.
+- **Bezpieczeństwo danych:** dane zdrowotne zostają na telefonie (kopie zapasowe Androida są wyłączone w `AndroidManifest.xml`). Odpowiedzi muszą zgadzać się z tym, co robi wybrana wersja.
+- **Zdrowie:** deklaracja aplikacji zdrowotnej (przypomnienia o lekach, wizyty), bez deklarowania diagnozowania ani zastępowania lekarza.

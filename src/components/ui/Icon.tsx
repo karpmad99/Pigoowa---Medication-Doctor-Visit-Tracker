@@ -14,6 +14,7 @@ export type IconName =
   | 'close'
   | 'minus'
   | 'clock'
+  | 'bell'
   | 'arrow-right';
 
 const shapes: Record<IconName, ReactNode> = {
@@ -35,6 +36,12 @@ const shapes: Record<IconName, ReactNode> = {
     <>
       <rect x="3" y="4" width="18" height="17" rx="2" />
       <path d="M3 10h18M8 2v4M16 2v4" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" />
+      <path d="M10 21h4" />
     </>
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,

@@ -1,4 +1,5 @@
 import { EMPTY_MIGRATION_REPORT } from '../migrationReport';
+import { createChangeBus, withChangeNotification } from '../changeNotification';
 import { RepositoryError } from '../errors';
 import type { AppServices } from '../repositories';
 import { createId } from '@/utils/id';
@@ -22,18 +23,23 @@ export interface SupabaseServicesOptions {
  */
 export function createSupabaseServices(options: SupabaseServicesOptions): AppServices {
   const refuse = () => Promise.reject(new RepositoryError('demo-data-unavailable'));
+  const changes = createChangeBus();
   return {
     clock: options.clock ?? systemClock,
     timeZone: options.timeZone,
     createId,
-    repositories: createSupabaseRepositories(options.client, {
-      onSessionLost: options.onSessionLost,
-    }),
+    repositories: withChangeNotification(
+      createSupabaseRepositories(options.client, {
+        onSessionLost: options.onSessionLost,
+      }),
+      changes,
+    ),
     demoData: { loadDemoData: refuse, resetDemoData: refuse },
     // The migration of the browser's own storage format does not apply to a database.
     storageMigration: {
       current: () => EMPTY_MIGRATION_REPORT,
       run: () => EMPTY_MIGRATION_REPORT,
     },
+    changes,
   };
 }

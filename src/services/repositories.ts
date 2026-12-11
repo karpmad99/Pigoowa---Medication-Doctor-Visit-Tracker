@@ -4,6 +4,7 @@ import type { Medication } from '@/features/medications/types';
 import type { StockEvent } from '@/features/stock/types';
 import type { Id, LocalDate, Timestamp } from '@/types/primitives';
 import type { Clock } from '@/utils/clock';
+import type { ChangeBus } from './changeNotification';
 import type { StorageMigration } from './migrationReport';
 
 // The contract between the application and wherever data lives. The UI and the data hooks know
@@ -123,4 +124,9 @@ export interface AppServices {
   demoData: DemoDataControls;
   /** The start-up storage migration (PROJECT_SPEC §10.5): its latest result, and a way to run it again. */
   storageMigration: StorageMigration;
+  /**
+   * Announces every successful write made through `repositories`, so that something outside the screens (the phone's
+   * reminders) can follow the data. The repositories above already announce on it.
+   */
+  changes: ChangeBus;
 }
