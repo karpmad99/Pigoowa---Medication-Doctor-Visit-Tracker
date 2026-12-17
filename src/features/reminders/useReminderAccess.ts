@@ -5,6 +5,27 @@ import type { ReminderPermission } from './scheduler';
 /** Tells every screen that shows the phone's answer (the start-up question and the settings page) to read it again. */
 const CHANGED_EVENT = 'pigoowa:reminder-access-changed';
 
+/** How long the phone gets to answer before the application goes on as if nothing was allowed yet. */
+export const ACCESS_CHECK_TIMEOUT_MS = 4000;
+
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('telefon nie odpowiedział na pytanie o uprawnienia'));
+    }, ACCESS_CHECK_TIMEOUT_MS);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (failure: unknown) => {
+        clearTimeout(timer);
+        reject(failure instanceof Error ? failure : new Error(String(failure)));
+      },
+    );
+  });
+}
+
 export interface ReminderAccess {
   /** What the phone lets the application do for reminders. */
   permission: ReminderPermission;
@@ -32,7 +53,7 @@ export function useReminderAccess(): {
     if (!supported) return;
     let active = true;
     const load = () => {
-      void Promise.all([scheduler.checkPermission(), scheduler.canScheduleExact()])
+      void withTimeout(Promise.all([scheduler.checkPermission(), scheduler.canScheduleExact()]))
         .then(([permission, exact]) => {
           if (!active) return;
           setAccess({ permission, exact });

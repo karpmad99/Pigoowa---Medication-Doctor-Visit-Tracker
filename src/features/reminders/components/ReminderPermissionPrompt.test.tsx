@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createFakeReminderServices, createFakeScheduler } from '@/test/fakeReminders';
 import { ReminderServicesContext } from '../context';
+import { ACCESS_CHECK_TIMEOUT_MS } from '../useReminderAccess';
 import { ReminderPermissionPrompt } from './ReminderPermissionPrompt';
 
 function renderPrompt(
@@ -74,6 +75,26 @@ describe('ReminderPermissionPrompt', () => {
     );
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('plugin is not implemented');
+  });
+
+  it('still asks when the phone does not answer at all', async () => {
+    vi.useFakeTimers();
+    try {
+      const scheduler = createFakeScheduler();
+      scheduler.checkPermission.mockReturnValue(new Promise(() => undefined));
+      render(
+        <ReminderServicesContext value={createFakeReminderServices(scheduler)}>
+          <ReminderPermissionPrompt />
+        </ReminderServicesContext>,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ACCESS_CHECK_TIMEOUT_MS + 100);
+      });
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('nie odpowiedział');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('is silent in a browser', () => {
