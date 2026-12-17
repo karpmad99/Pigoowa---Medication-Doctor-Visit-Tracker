@@ -17,10 +17,16 @@ export interface ReminderAccess {
  * the front (the person may have changed it in the phone's settings). `null` until the first answer, and always
  * `null` where reminders are not supported. `refresh` asks again after the application itself changed something.
  */
-export function useReminderAccess(): { access: ReminderAccess | null; refresh: () => void } {
+export function useReminderAccess(): {
+  access: ReminderAccess | null;
+  /** What the phone said when it could not be asked (then `access` assumes nothing is allowed yet). */
+  error: string | null;
+  refresh: () => void;
+} {
   const { scheduler } = useReminderServices();
   const supported = scheduler.isSupported();
   const [access, setAccess] = useState<ReminderAccess | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supported) return;
@@ -28,9 +34,16 @@ export function useReminderAccess(): { access: ReminderAccess | null; refresh: (
     const load = () => {
       void Promise.all([scheduler.checkPermission(), scheduler.canScheduleExact()])
         .then(([permission, exact]) => {
-          if (active) setAccess({ permission, exact });
+          if (!active) return;
+          setAccess({ permission, exact });
+          setError(null);
         })
-        .catch(() => undefined);
+        .catch((failure: unknown) => {
+          if (!active) return;
+          // Not knowing is not a reason to say nothing: ask the person as if nothing was allowed yet.
+          setAccess({ permission: 'prompt', exact: true });
+          setError(failure instanceof Error ? failure.message : String(failure));
+        });
     };
     load();
     const onVisible = () => {
@@ -48,5 +61,5 @@ export function useReminderAccess(): { access: ReminderAccess | null; refresh: (
   const refresh = useCallback(() => {
     window.dispatchEvent(new Event(CHANGED_EVENT));
   }, []);
-  return { access, refresh };
+  return { access, error, refresh };
 }

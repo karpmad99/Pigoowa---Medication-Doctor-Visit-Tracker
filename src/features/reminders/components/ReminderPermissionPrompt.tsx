@@ -12,8 +12,9 @@ import { useReminderAccess } from '../useReminderAccess';
 export function ReminderPermissionPrompt() {
   const { scheduler } = useReminderServices();
   const settings = useReminderSettings();
-  const { access, refresh } = useReminderAccess();
+  const { access, error: checkError, refresh } = useReminderAccess();
   const [dismissed, setDismissed] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   if (!scheduler.isSupported() || !settings.enabled || access === null) return null;
   const needsNotifications = access.permission !== 'granted';
@@ -21,11 +22,13 @@ export function ReminderPermissionPrompt() {
   if (!needsNotifications && !needsExact) return null;
 
   const act = async () => {
+    setActionError(null);
     try {
       if (needsNotifications) await scheduler.requestPermission();
       else await scheduler.openExactAlarmSettings();
-    } catch {
-      // The phone refused to open the screen; the question is asked again at the next start.
+    } catch (failure) {
+      // The question is asked again at the next start; meanwhile the person (and whoever helps) can see why not.
+      setActionError(failure instanceof Error ? failure.message : String(failure));
     }
     refresh();
   };
@@ -67,6 +70,11 @@ export function ReminderPermissionPrompt() {
         <p className="text-base">
           Żeby leki były przypominane co do minuty, telefon musi pozwolić aplikacji na dokładne
           alarmy. Włącz tam przełącznik przy Pigoowa.
+        </p>
+      )}
+      {(actionError ?? checkError) !== null && (
+        <p role="alert" className="text-sm text-danger-700">
+          Telefon odpowiedział błędem: {actionError ?? checkError}
         </p>
       )}
     </Dialog>

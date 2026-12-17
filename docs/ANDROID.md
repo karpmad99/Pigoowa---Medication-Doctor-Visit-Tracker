@@ -47,7 +47,7 @@ npm run android:sync
 npm run android:open
 ```
 
-`android:sync` buduje aplikację webową i kopiuje ją do projektu `android/`. `android:open` otwiera Android Studio.
+`android:sync` buduje aplikację webową i kopiuje ją do projektu `android/`. `android:open` najpierw robi to samo, a potem otwiera Android Studio (kod aplikacji webowej trafia do telefonu tylko przez `android:sync`, więc samo ▶ Run w Android Studio nie wystarczy po zmianach w `src/`).
 
 ### Podpisany pakiet dla Google Play
 

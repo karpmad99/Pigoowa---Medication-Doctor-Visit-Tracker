@@ -64,6 +64,18 @@ describe('ReminderPermissionPrompt', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('still asks, and shows what the phone said, when the permission cannot be read', async () => {
+    const scheduler = createFakeScheduler();
+    scheduler.checkPermission.mockRejectedValue(new Error('plugin is not implemented'));
+    render(
+      <ReminderServicesContext value={createFakeReminderServices(scheduler)}>
+        <ReminderPermissionPrompt />
+      </ReminderServicesContext>,
+    );
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('plugin is not implemented');
+  });
+
   it('is silent in a browser', () => {
     const { scheduler } = renderPrompt({ supported: false });
     expect(scheduler.checkPermission).not.toHaveBeenCalled();

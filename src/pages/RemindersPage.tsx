@@ -88,7 +88,7 @@ export function RemindersPage() {
   const { scheduler, settings: store } = useReminderServices();
   const settings = useReminderSettings();
   const supported = scheduler.isSupported();
-  const { access, refresh } = useReminderAccess();
+  const { access, error: checkError, refresh } = useReminderAccess();
   const [volume, setVolume] = useState<AlarmVolume | null>(null);
   const [testSent, setTestSent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -111,8 +111,8 @@ export function RemindersPage() {
     setProblem(null);
     try {
       await action();
-    } catch {
-      setProblem(failure);
+    } catch (cause) {
+      setProblem(`${failure} (${cause instanceof Error ? cause.message : String(cause)})`);
     }
     refresh();
   };
@@ -177,9 +177,9 @@ export function RemindersPage() {
                 store.update({ enabled });
               }}
             />
-            {problem !== null && (
+            {(problem ?? checkError) !== null && (
               <p role="alert" className="font-medium text-danger-700">
-                {problem}
+                {problem ?? `Telefon odpowiedział błędem: ${checkError ?? ''}`}
               </p>
             )}
           </div>
