@@ -1,6 +1,12 @@
-import type { PlannedReminder } from './types';
+import type { PlannedReminder, ReminderSound } from './types';
 
 export type ReminderPermission = 'granted' | 'denied' | 'prompt';
+
+/** The phone's alarm volume as steps: `level` of `max` (0 is silent). */
+export interface AlarmVolume {
+  level: number;
+  max: number;
+}
 
 export interface OpenedReminder {
   route: string;
@@ -15,6 +21,11 @@ export interface OpenedReminder {
 export interface ReminderScheduler {
   isSupported(): boolean;
   checkPermission(): Promise<ReminderPermission>;
+  /**
+   * Asks the phone for notification access and returns the answer. It shows the system question; where the system
+   * no longer asks (it was refused twice), it opens the phone's settings for the application instead, so the one
+   * button always leads somewhere.
+   */
   requestPermission(): Promise<ReminderPermission>;
   /**
    * Android 12+: whether the phone lets the application ring at the exact minute. Without it the alarm is
@@ -22,14 +33,18 @@ export interface ReminderScheduler {
    */
   canScheduleExact(): Promise<boolean>;
   openExactAlarmSettings(): Promise<void>;
-  /** Opens the phone's notification settings of this app: the only way back once the system stopped asking. */
-  openNotificationSettings(): Promise<void>;
   /** Makes the phone's pending notifications exactly `reminders`: schedules new ones, drops the ones no longer wanted. */
-  replaceAll(reminders: readonly PlannedReminder[]): Promise<void>;
+  replaceAll(reminders: readonly PlannedReminder[], sound: ReminderSound): Promise<void>;
   /** Drops what is still pending for one dose slot (the person has seen it). */
   cancelSlot(slotKey: string): Promise<void>;
   /** Shows a notification in a few seconds, so the person can check sound and permission. */
-  sendTest(): Promise<void>;
+  sendTest(sound: ReminderSound): Promise<void>;
+  /** The phone's alarm volume, or `null` where it cannot be read. */
+  getAlarmVolume(): Promise<AlarmVolume | null>;
+  /** Sets the phone's alarm volume (the loudness of `alarm` reminders). */
+  setAlarmVolume(level: number): Promise<void>;
+  /** Rings the alarm sound for a moment, at the current alarm volume. */
+  previewAlarm(): Promise<void>;
   /** Called when a notification is tapped. Returns the function that stops listening. */
   onOpened(handler: (opened: OpenedReminder) => void): () => void;
 }
@@ -41,9 +56,11 @@ export const unsupportedScheduler: ReminderScheduler = {
   requestPermission: () => Promise.resolve('denied'),
   canScheduleExact: () => Promise.resolve(true),
   openExactAlarmSettings: () => Promise.resolve(),
-  openNotificationSettings: () => Promise.resolve(),
   replaceAll: () => Promise.resolve(),
   cancelSlot: () => Promise.resolve(),
   sendTest: () => Promise.resolve(),
+  getAlarmVolume: () => Promise.resolve(null),
+  setAlarmVolume: () => Promise.resolve(),
+  previewAlarm: () => Promise.resolve(),
   onOpened: () => () => undefined,
 };

@@ -26,8 +26,9 @@ function plan(
 }
 
 const keys = (reminders: readonly PlannedReminder[]) => reminders.map((r) => r.key);
-const doseOn = (reminders: readonly PlannedReminder[], slot: string) =>
-  reminders.filter((r) => r.slotKey === `dose:${slot}`);
+/** The reminders of the dose of one medication (default: the first) at one date and time. */
+const doseOn = (reminders: readonly PlannedReminder[], slot: string, medication = 'med-1') =>
+  reminders.filter((r) => r.slotKey === `dose:${slot}:${medication}`);
 
 describe('planReminders: switches', () => {
   it('plans nothing when reminders are switched off', () => {
@@ -58,12 +59,12 @@ describe('planReminders: doses', () => {
     ]);
     expect(result[0]).toMatchObject({
       kind: 'dose',
-      title: 'Czas na leki (20:00)',
-      body: 'Lek A — 1 tabletka.',
+      title: 'Czas na lek: Lek A',
+      body: '1 tabletka, godz. 20:00.',
       route: '/doses',
     });
-    expect(result[1]?.title).toBe('Przypomnienie: leki z godz. 20:00');
-    expect(result[1]?.body).toBe('Nadal bez zapisu w aplikacji: Lek A — 1 tabletka.');
+    expect(result[1]?.title).toBe('Przypomnienie: Lek A');
+    expect(result[1]?.body).toBe('Nadal bez zapisu w aplikacji: 1 tabletka, godz. 20:00.');
   });
 
   it('does not repeat when repeating is off', () => {
@@ -85,24 +86,29 @@ describe('planReminders: doses', () => {
     ]);
   });
 
-  it('gives ONE notification for several medicines at the same time', () => {
-    const result = doseOn(
-      plan({
-        medications: [
-          evening,
-          makeMedication({
-            id: 'med-2',
-            name: 'Lek B',
-            doseUnit: 'ml',
-            scheduleTimes: [scheduleTime('t2', '20:00', 5)],
-          }),
-        ],
-        settings: { repeatMinutes: 0 },
-      }),
-      '2026-10-15T20:00',
-    );
-    expect(result).toHaveLength(1);
-    expect(result[0]?.body).toBe('Lek A — 1 tabletka; Lek B — 5 ml.');
+  it('gives each medicine at the same time its own notification', () => {
+    const reminders = plan({
+      medications: [
+        evening,
+        makeMedication({
+          id: 'med-2',
+          name: 'Lek B',
+          doseUnit: 'ml',
+          scheduleTimes: [scheduleTime('t2', '20:00', 5)],
+        }),
+      ],
+      settings: { repeatMinutes: 0 },
+    });
+    const first = doseOn(reminders, '2026-10-15T20:00');
+    const second = doseOn(reminders, '2026-10-15T20:00', 'med-2');
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({
+      title: 'Czas na lek: Lek A',
+      body: '1 tabletka, godz. 20:00.',
+    });
+    expect(second).toHaveLength(1);
+    expect(second[0]).toMatchObject({ title: 'Czas na lek: Lek B', body: '5 ml, godz. 20:00.' });
+    expect(first[0]?.key).not.toBe(second[0]?.key);
   });
 
   it('leaves out doses that already have a record, whatever it says', () => {
@@ -117,23 +123,21 @@ describe('planReminders: doses', () => {
     }
   });
 
-  it('names only the doses still without a record when one at the same time is recorded', () => {
-    const result = doseOn(
-      plan({
-        medications: [
-          evening,
-          makeMedication({
-            id: 'med-2',
-            name: 'Lek B',
-            scheduleTimes: [scheduleTime('t2', '20:00')],
-          }),
-        ],
-        doseLogs: [makeDoseLog({ scheduledTime: evening.scheduleTimes[0]?.timeOfDay })],
-        settings: { repeatMinutes: 0 },
-      }),
-      '2026-10-15T20:00',
-    );
-    expect(result[0]?.body).toBe('Lek B — 1 tabletka.');
+  it('plans only the doses still without a record when one at the same time is recorded', () => {
+    const reminders = plan({
+      medications: [
+        evening,
+        makeMedication({
+          id: 'med-2',
+          name: 'Lek B',
+          scheduleTimes: [scheduleTime('t2', '20:00')],
+        }),
+      ],
+      doseLogs: [makeDoseLog({ scheduledTime: evening.scheduleTimes[0]?.timeOfDay })],
+      settings: { repeatMinutes: 0 },
+    });
+    expect(doseOn(reminders, '2026-10-15T20:00')).toEqual([]);
+    expect(doseOn(reminders, '2026-10-15T20:00', 'med-2')).toHaveLength(1);
   });
 
   it('does not run a repeat into the next dose time', () => {
@@ -165,7 +169,7 @@ describe('planReminders: doses', () => {
   it('silences the repeats of an acknowledged slot but keeps the first reminder and the other slots', () => {
     const result = plan({
       medications: [evening],
-      acknowledgedSlots: new Set(['dose:2026-10-15T20:00']),
+      acknowledgedSlots: new Set(['dose:2026-10-15T20:00:med-1']),
     });
     expect(doseOn(result, '2026-10-15T20:00')).toHaveLength(1);
     expect(doseOn(result, '2026-10-16T20:00')).toHaveLength(4);
@@ -174,13 +178,13 @@ describe('planReminders: doses', () => {
   it('plans seven days and no more', () => {
     const result = plan({ medications: [evening], settings: { repeatMinutes: 0 } });
     expect(keys(result)).toEqual([
-      'dose:2026-10-15T20:00#0',
-      'dose:2026-10-16T20:00#0',
-      'dose:2026-10-17T20:00#0',
-      'dose:2026-10-18T20:00#0',
-      'dose:2026-10-19T20:00#0',
-      'dose:2026-10-20T20:00#0',
-      'dose:2026-10-21T20:00#0',
+      'dose:2026-10-15T20:00:med-1#0',
+      'dose:2026-10-16T20:00:med-1#0',
+      'dose:2026-10-17T20:00:med-1#0',
+      'dose:2026-10-18T20:00:med-1#0',
+      'dose:2026-10-19T20:00:med-1#0',
+      'dose:2026-10-20T20:00:med-1#0',
+      'dose:2026-10-21T20:00:med-1#0',
     ]);
   });
 
@@ -197,7 +201,7 @@ describe('planReminders: doses', () => {
       ],
       settings: { repeatMinutes: 0 },
     });
-    expect(notStarted[0]?.key).toBe('dose:2026-10-18T08:00#0');
+    expect(notStarted[0]?.key).toBe('dose:2026-10-18T08:00:med-1#0');
   });
 
   it('skips a time the clock change removes', () => {
@@ -206,25 +210,8 @@ describe('planReminders: doses', () => {
       now: asTimestamp('2027-03-27T10:00:00Z'),
       settings: { repeatMinutes: 0 },
     });
-    expect(keys(result)).not.toContain('dose:2027-03-28T02:30#0');
-    expect(keys(result)).toContain('dose:2027-03-29T02:30#0');
-  });
-
-  it('shortens a long list of medicines', () => {
-    const medications = Array.from({ length: 9 }, (_, index) =>
-      makeMedication({
-        id: `m${String(index)}`,
-        name: `Lek ${String(index)}`,
-        scheduleTimes: [scheduleTime(`t${String(index)}`, '20:00')],
-      }),
-    );
-    const body = doseOn(
-      plan({ medications, settings: { repeatMinutes: 0 } }),
-      '2026-10-15T20:00',
-    )[0]?.body;
-    expect(body).toContain('Lek 0');
-    expect(body).toContain('i jeszcze 3');
-    expect(body).not.toContain('Lek 8');
+    expect(keys(result)).not.toContain('dose:2027-03-28T02:30:med-1#0');
+    expect(keys(result)).toContain('dose:2027-03-29T02:30:med-1#0');
   });
 
   it('never says a dose was missed or late', () => {

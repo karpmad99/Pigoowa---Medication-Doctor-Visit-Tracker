@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useAppMode } from '@/app/appMode';
+import { ReminderPermissionPrompt } from '@/features/reminders/components/ReminderPermissionPrompt';
 import { ReminderSync } from '@/features/reminders/components/ReminderSync';
 import { useReminderServices } from '@/features/reminders/context';
 import { AccountBar } from './AccountBar';
@@ -50,6 +51,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-dvh flex-col md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
       <ReminderSync />
+      <ReminderPermissionPrompt />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold focus:text-brand-700 focus:shadow-lg"

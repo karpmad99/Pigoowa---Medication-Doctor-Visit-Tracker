@@ -49,6 +49,18 @@ const allLogs = (services: Services) =>
   );
 
 describe('add medication: the form', () => {
+  it('asks "Ile przyjmujesz" under the dose, in the unit that was chosen', async () => {
+    const user = userEvent.setup();
+    renderApp('/medications/new');
+    await screen.findByRole('heading', { level: 1, name: 'Dodaj lek' });
+    expect(screen.queryByText(/Ile przyjmujesz/)).not.toBeInTheDocument();
+
+    await user.type(field('Jednostka dawki'), 'plaster');
+
+    expect(screen.getByText('Ile przyjmujesz: plaster?')).toBeVisible();
+    expect(field(/^Dawka 1/)).toHaveAccessibleDescription('Ile przyjmujesz: plaster?');
+  });
+
   it('starts with today as the start date and one blank schedule row, with no time or dose pre-filled', async () => {
     renderApp('/medications/new');
 

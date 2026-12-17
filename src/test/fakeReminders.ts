@@ -17,10 +17,12 @@ export interface FakeScheduler extends ReminderScheduler {
   requestPermission: Spy<'requestPermission'>;
   canScheduleExact: Spy<'canScheduleExact'>;
   openExactAlarmSettings: Spy<'openExactAlarmSettings'>;
-  openNotificationSettings: Spy<'openNotificationSettings'>;
   replaceAll: Spy<'replaceAll'>;
   cancelSlot: Spy<'cancelSlot'>;
   sendTest: Spy<'sendTest'>;
+  getAlarmVolume: Spy<'getAlarmVolume'>;
+  setAlarmVolume: Spy<'setAlarmVolume'>;
+  previewAlarm: Spy<'previewAlarm'>;
   /** What a tap on a notification would do: calls the registered handlers. */
   open(opened: OpenedReminder): void;
   permission: ReminderPermission;
@@ -42,10 +44,12 @@ export function createFakeScheduler(overrides: { supported?: boolean } = {}): Fa
     }),
     canScheduleExact: vi.fn(() => Promise.resolve(scheduler.exact)),
     openExactAlarmSettings: vi.fn(() => Promise.resolve()),
-    openNotificationSettings: vi.fn(() => Promise.resolve()),
     replaceAll: vi.fn(() => Promise.resolve()),
     cancelSlot: vi.fn(() => Promise.resolve()),
     sendTest: vi.fn(() => Promise.resolve()),
+    getAlarmVolume: vi.fn(() => Promise.resolve({ level: 4, max: 7 })),
+    setAlarmVolume: vi.fn(() => Promise.resolve()),
+    previewAlarm: vi.fn(() => Promise.resolve()),
     onOpened: (handler) => {
       handlers.add(handler);
       return () => {

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -8,8 +8,12 @@ import { ReminderServicesContext } from '@/features/reminders/context';
 import { createFakeReminderServices, createFakeScheduler } from '@/test/fakeReminders';
 import { createTestServices } from '@/test/services';
 
-function renderPage(options: { supported?: boolean } = {}) {
+function renderPage(
+  options: { supported?: boolean; permission?: 'granted' | 'denied'; exact?: boolean } = {},
+) {
   const scheduler = createFakeScheduler({ supported: options.supported ?? true });
+  scheduler.permission = options.permission ?? 'granted';
+  scheduler.exact = options.exact ?? true;
   const reminders = createFakeReminderServices(scheduler);
   const router = createMemoryRouter(routes, { initialEntries: ['/reminders'] });
   render(
@@ -50,8 +54,10 @@ describe('RemindersPage', () => {
     const user = userEvent.setup();
     const { reminders } = renderPage();
     expect(
-      await screen.findByText('Telefon pozwala aplikacji pokazywać powiadomienia.'),
+      await screen.findByRole('checkbox', { name: 'Przypominaj o wizytach' }),
     ).toBeInTheDocument();
+    // Everything is allowed: nothing asks for anything.
+    expect(screen.queryByRole('button', { name: 'Włącz powiadomienia' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: 'Przypominaj o wizytach' }));
 
@@ -82,66 +88,55 @@ describe('RemindersPage', () => {
     expect(screen.getByRole('button', { name: 'Wyślij próbne powiadomienie' })).toBeDisabled();
   });
 
-  it('asks for the permission when the phone has not given it', async () => {
+  it('has one button that asks the phone for notifications when they are off', async () => {
     const user = userEvent.setup();
-    const scheduler = createFakeScheduler();
-    scheduler.permission = 'denied';
-    const reminders = createFakeReminderServices(scheduler);
-    const router = createMemoryRouter(routes, { initialEntries: ['/reminders'] });
-    render(
-      <ReminderServicesContext value={reminders}>
-        <ServicesProvider services={createTestServices()}>
-          <RouterProvider router={router} />
-        </ServicesProvider>
-      </ReminderServicesContext>,
-    );
+    const { scheduler } = renderPage({ permission: 'denied' });
+    const button = await screen.findByRole('button', { name: 'Włącz powiadomienia' });
     expect(
-      await screen.findByText('Powiadomienia są wyłączone dla tej aplikacji.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Wyślij próbne powiadomienie' })).toBeDisabled();
+      screen.queryByRole('button', { name: /ustawienia powiadomień/i }),
+    ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Otwórz ustawienia powiadomień' }));
-    expect(scheduler.openNotificationSettings).toHaveBeenCalledOnce();
-
-    await user.click(screen.getByRole('button', { name: 'Zezwól na powiadomienia' }));
+    await user.click(button);
 
     expect(scheduler.requestPermission).toHaveBeenCalledOnce();
-    expect(
-      await screen.findByText('Telefon pozwala aplikacji pokazywać powiadomienia.'),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Włącz powiadomienia' })).not.toBeInTheDocument();
+    });
   });
 
-  it('warns that alarms can be late when exact alarms are not allowed, and opens the settings', async () => {
+  it('has one button for exact alarms when the phone has not allowed them', async () => {
     const user = userEvent.setup();
-    const scheduler = createFakeScheduler();
-    scheduler.exact = false;
-    const reminders = createFakeReminderServices(scheduler);
-    render(
-      <ReminderServicesContext value={reminders}>
-        <ServicesProvider services={createTestServices()}>
-          <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/reminders'] })} />
-        </ServicesProvider>
-      </ReminderServicesContext>,
-    );
-    expect(await screen.findByText('Alarmy mogą się spóźniać o kilka minut')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Otwórz ustawienia alarmów' }));
+    const { scheduler } = renderPage({ exact: false });
+    await user.click(await screen.findByRole('button', { name: 'Włącz dokładne alarmy' }));
     expect(scheduler.openExactAlarmSettings).toHaveBeenCalledOnce();
+  });
+
+  it('saves the sound and sets the alarm volume', async () => {
+    const user = userEvent.setup();
+    const { scheduler, reminders } = renderPage();
+    const slider = await screen.findByRole('slider', { name: /Głośność alarmu/ });
+    fireEvent.change(slider, { target: { value: '6' } });
+    expect(scheduler.setAlarmVolume).toHaveBeenCalledWith(6);
+
+    await user.click(screen.getByRole('button', { name: 'Posłuchaj' }));
+    expect(scheduler.previewAlarm).toHaveBeenCalledOnce();
+
+    await user.click(screen.getByRole('radio', { name: /Zwykłe powiadomienie/ }));
+    expect(reminders.settings.get().sound).toBe('normal');
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
   });
 
   it('sends a test notification and says what to check', async () => {
     const user = userEvent.setup();
     const { scheduler } = renderPage();
-    const button = await screen.findByRole('button', { name: 'Wyślij próbne powiadomienie' });
-    await waitFor(() => {
-      expect(button).toBeEnabled();
-    });
-    await user.click(button);
-    expect(scheduler.sendTest).toHaveBeenCalledOnce();
+    await user.click(await screen.findByRole('button', { name: 'Wyślij próbne powiadomienie' }));
+    expect(scheduler.sendTest).toHaveBeenCalledWith('alarm');
     expect(await screen.findByRole('status')).toHaveTextContent('Za kilka sekund');
   });
 
-  it('does not promise that reminders always arrive', async () => {
+  it('has no instructions for the person to follow', async () => {
     renderPage();
-    expect(await screen.findByText(/niczego nie gwarantuje/)).toBeInTheDocument();
+    await screen.findByRole('checkbox', { name: 'Przypominaj o wizytach' });
+    expect(screen.queryByText('Dobrze wiedzieć')).not.toBeInTheDocument();
   });
 });

@@ -24,11 +24,10 @@ export const PLAN_DAYS = 7;
 /** Visits are planned this far ahead (two reminders each, so the cost is small). */
 export const APPOINTMENT_PLAN_DAYS = 60;
 /** The most notifications handed to the phone (Android allows far more, but a runaway plan helps nobody). */
-export const MAX_PLANNED_REMINDERS = 200;
+export const MAX_PLANNED_REMINDERS = 300;
 
 const MS_PER_MINUTE = 60_000;
 const EVENING_BEFORE = asLocalTime('18:00');
-const MAX_DOSE_LINES = 6;
 
 export interface PlanInput {
   medications: readonly Medication[];
@@ -47,10 +46,10 @@ export interface PlanInput {
  * What the phone should be told to show, from the data and the settings. Pure: it reads no clock and no
  * storage, and the answer is the same for the same input. Rules:
  *
- * - Doses: one notification per day and time of day, however many medicines fall on it ("several
- *   medications at the same time must not produce several alarms"), only for doses that have no record.
- *   Unanswered, it repeats every `repeatMinutes`, `repeatCount` times, but never past the next dose time
- *   of that day, and not once the person has opened the reminder (`acknowledgedSlots`). It says only what is recorded, never that a dose was "missed" or "late" (DEC-50).
+ * - Doses: one notification for each dose (each medication at each time), so the person sees which medicine is
+ *   due, only for doses that have no record. Unanswered, it repeats every `repeatMinutes`, `repeatCount` times,
+ *   but never past the next dose time of that day, and not once the person has opened the reminder
+ *   (`acknowledgedSlots`). It says only what is recorded, never that a dose was "missed" or "late" (DEC-50).
  * - Visits: for those still `scheduled` and in the future, optionally at 18:00 the evening before and one
  *   hour before.
  * - Stock: one notification a day, at `stockTime`, for the next days on which the estimate says the stock is
@@ -113,27 +112,29 @@ function planDoseReminders(input: PlanInput): PlannedReminder[] {
       const start = starts[index];
       if (start === null || start === undefined) return; // a time the clock change skipped
       const nextStart = starts.slice(index + 1).find((value) => value !== null) ?? null;
-      const slotKey = `dose:${date}T${slot.time}`;
-      repeatOffsets.forEach((offset, repeat) => {
-        const at = plus(start, offset);
-        if (!isAfter(at, now)) return;
-        // A repeat never runs into the next dose time: that one has its own notification.
-        if (offset > 0 && nextStart !== null && compareTimestamps(at, nextStart) >= 0) return;
-        // Opening the reminder is the answer to it: the rest of its repeats stay quiet.
-        if (offset > 0 && acknowledgedSlots?.has(slotKey) === true) return;
-        result.push({
-          key: `${slotKey}#${String(repeat)}`,
-          kind: 'dose',
-          at,
-          title:
-            repeat === 0
-              ? `Czas na leki (${slot.time})`
-              : `Przypomnienie: leki z godz. ${slot.time}`,
-          body: doseBody(slot.doses, repeat > 0),
-          route: '/doses',
-          slotKey,
+      for (const dose of slot.doses) {
+        const slotKey = `dose:${date}T${slot.time}:${dose.medicationId}`;
+        repeatOffsets.forEach((offset, repeat) => {
+          const at = plus(start, offset);
+          if (!isAfter(at, now)) return;
+          // A repeat never runs into the next dose time: that one has its own notification.
+          if (offset > 0 && nextStart !== null && compareTimestamps(at, nextStart) >= 0) return;
+          // Opening the reminder is the answer to it: the rest of its repeats stay quiet.
+          if (offset > 0 && acknowledgedSlots?.has(slotKey) === true) return;
+          result.push({
+            key: `${slotKey}#${String(repeat)}`,
+            kind: 'dose',
+            at,
+            title:
+              repeat === 0
+                ? `Czas na lek: ${dose.medicationName}`
+                : `Przypomnienie: ${dose.medicationName}`,
+            body: doseBody(dose, repeat > 0),
+            route: '/doses',
+            slotKey,
+          });
         });
-      });
+      }
     });
   }
   return result;
@@ -154,13 +155,8 @@ function groupByTime(doses: readonly ScheduledDose[]): DoseSlot[] {
   return slots;
 }
 
-function doseBody(doses: readonly ScheduledDose[], repeated: boolean): string {
-  const lines = doses
-    .slice(0, MAX_DOSE_LINES)
-    .map((dose) => `${dose.medicationName} — ${formatAmount(dose.doseAmount, dose.doseUnit)}`);
-  const more = doses.length - lines.length;
-  if (more > 0) lines.push(`i jeszcze ${String(more)}`);
-  const text = lines.join('; ');
+function doseBody(dose: ScheduledDose, repeated: boolean): string {
+  const text = `${formatAmount(dose.doseAmount, dose.doseUnit)}, godz. ${dose.time}`;
   return repeated ? `Nadal bez zapisu w aplikacji: ${text}.` : `${text}.`;
 }
 

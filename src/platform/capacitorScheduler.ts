@@ -7,41 +7,35 @@ import {
   type ReminderPermission,
   type ReminderScheduler,
 } from '@/features/reminders/scheduler';
-import type { PlannedReminder, ReminderKind } from '@/features/reminders/types';
+import type { PlannedReminder, ReminderKind, ReminderSound } from '@/features/reminders/types';
 import { timestampToMs } from '@/utils/date';
 
-/** Small native helper of this app (android/.../AppSettingsPlugin.java): opens the phone's settings screens. */
-interface AppSettingsPlugin {
+/**
+ * The phone's own functions that Capacitor has no ready plugin for
+ * (android/app/src/main/java/pl/pigoowa/PigoowaDevicePlugin.java): notification channels with the alarm sound,
+ * the alarm volume, and the application's settings screen.
+ */
+interface PigoowaDevicePlugin {
+  createChannels(): Promise<void>;
+  getAlarmVolume(): Promise<{ level: number; max: number }>;
+  setAlarmVolume(options: { level: number }): Promise<void>;
+  previewAlarm(): Promise<void>;
   openNotificationSettings(): Promise<void>;
 }
-const appSettings = registerPlugin<AppSettingsPlugin>('AppSettings');
+const device = registerPlugin<PigoowaDevicePlugin>('PigoowaDevice');
 
 const TEST_NOTIFICATION_ID = 2_000_000_000;
 const TEST_DELAY_MS = 5000;
+/**
+ * When the phone answers a permission request faster than a person could, no question was shown: the system stops
+ * asking after the second refusal.
+ */
+const NO_DIALOG_MS = 500;
 
-const channels: Record<
-  ReminderKind,
-  { id: string; name: string; description: string; importance: 3 | 4 | 5 }
-> = {
-  dose: {
-    id: 'pigoowa-doses',
-    name: 'Przypomnienia o lekach',
-    description: 'Czas na zaplanowane dawki leków',
-    importance: 5,
-  },
-  appointment: {
-    id: 'pigoowa-appointments',
-    name: 'Wizyty u lekarza',
-    description: 'Przypomnienia o zaplanowanych wizytach',
-    importance: 4,
-  },
-  stock: {
-    id: 'pigoowa-stock',
-    name: 'Zapas leków',
-    description: 'Ostrzeżenia, że lek się kończy',
-    importance: 4,
-  },
-};
+/** The channel of a kind of reminder and a sound: created natively, with these ids (see the plugin). */
+function channelId(kind: ReminderKind, sound: ReminderSound): string {
+  return `pigoowa.${kind}.${sound}`;
+}
 
 // The plugin is loaded only on the phone, so the web build never downloads it.
 async function plugin() {
@@ -72,24 +66,19 @@ function readExtra(extra: unknown): NotificationExtra | null {
 
 let channelsReady: Promise<void> | null = null;
 function ensureChannels(): Promise<void> {
-  channelsReady ??= (async () => {
-    const notifications = await plugin();
-    for (const channel of Object.values(channels)) {
-      await notifications.createChannel({
-        ...channel,
-        visibility: 1,
-        vibration: true,
-        lights: true,
-      });
-    }
-  })().catch((error: unknown) => {
+  channelsReady ??= device.createChannels().catch((error: unknown) => {
     channelsReady = null;
     throw error;
   });
   return channelsReady;
 }
 
-function toSchema(reminder: PlannedReminder, id: number, exact: boolean): LocalNotificationSchema {
+function toSchema(
+  reminder: PlannedReminder,
+  id: number,
+  exact: boolean,
+  sound: ReminderSound,
+): LocalNotificationSchema {
   const extra: NotificationExtra = {
     route: reminder.route,
     slotKey: reminder.slotKey,
@@ -100,7 +89,7 @@ function toSchema(reminder: PlannedReminder, id: number, exact: boolean): LocalN
     title: reminder.title,
     body: reminder.body,
     largeBody: reminder.body,
-    channelId: channels[reminder.kind].id,
+    channelId: channelId(reminder.kind, sound),
     schedule: { at: new Date(timestampToMs(reminder.at)), allowWhileIdle: true },
     // Asked for explicitly (never left to the default): with the default, the plugin opens the system settings screen
     // whenever exact alarms are not allowed, and that must never happen while the plan is renewed in the background.
@@ -126,7 +115,16 @@ function createCapacitorScheduler(): ReminderScheduler {
     },
 
     async requestPermission() {
-      return toPermission((await (await plugin()).requestPermissions()).display);
+      const notifications = await plugin();
+      const before = toPermission((await notifications.checkPermissions()).display);
+      if (before === 'granted') return before;
+      const asked = Date.now();
+      const answer = toPermission((await notifications.requestPermissions()).display);
+      // No question was shown (the system stopped asking): the settings screen is the only way left.
+      if (answer !== 'granted' && Date.now() - asked < NO_DIALOG_MS) {
+        await device.openNotificationSettings();
+      }
+      return answer;
     },
 
     canScheduleExact: exactAlarmsAllowed,
@@ -135,11 +133,7 @@ function createCapacitorScheduler(): ReminderScheduler {
       await (await plugin()).changeExactNotificationSetting();
     },
 
-    async openNotificationSettings() {
-      await appSettings.openNotificationSettings();
-    },
-
-    async replaceAll(reminders) {
+    async replaceAll(reminders, sound) {
       const notifications = await plugin();
       await ensureChannels();
       const exact = await exactAlarmsAllowed();
@@ -151,7 +145,7 @@ function createCapacitorScheduler(): ReminderScheduler {
       if (reminders.length > 0) {
         await notifications.schedule({
           notifications: reminders.map((reminder) =>
-            toSchema(reminder, ids.get(reminder.key) ?? 0, exact),
+            toSchema(reminder, ids.get(reminder.key) ?? 0, exact, sound),
           ),
         });
       }
@@ -174,7 +168,7 @@ function createCapacitorScheduler(): ReminderScheduler {
         await notifications.cancel({ notifications: same.map(({ id }) => ({ id })) });
     },
 
-    async sendTest() {
+    async sendTest(sound) {
       const notifications = await plugin();
       await ensureChannels();
       await notifications.schedule({
@@ -183,13 +177,29 @@ function createCapacitorScheduler(): ReminderScheduler {
             id: TEST_NOTIFICATION_ID,
             title: 'Pigoowa: próba powiadomienia',
             body: 'Tak będzie wyglądać przypomnienie o leku. Jeśli to widzisz i słyszysz, wszystko działa.',
-            channelId: channels.dose.id,
+            channelId: channelId('dose', sound),
             schedule: { at: new Date(Date.now() + TEST_DELAY_MS), allowWhileIdle: true },
             isExactNotification: await exactAlarmsAllowed(),
             extra: { route: '/reminders', slotKey: null, kind: 'dose' } satisfies NotificationExtra,
           },
         ],
       });
+    },
+
+    async getAlarmVolume() {
+      try {
+        return await device.getAlarmVolume();
+      } catch {
+        return null;
+      }
+    },
+
+    async setAlarmVolume(level) {
+      await device.setAlarmVolume({ level });
+    },
+
+    async previewAlarm() {
+      await device.previewAlarm();
     },
 
     onOpened(handler) {

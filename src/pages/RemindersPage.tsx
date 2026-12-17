@@ -5,12 +5,14 @@ import { FormField } from '@/components/ui/FormField';
 import { ModuleCard } from '@/components/ui/ModuleCard';
 import { Select } from '@/components/ui/Select';
 import { useReminderServices, useReminderSettings } from '@/features/reminders/context';
-import type { ReminderPermission } from '@/features/reminders/scheduler';
+import type { AlarmVolume } from '@/features/reminders/scheduler';
+import { useReminderAccess } from '@/features/reminders/useReminderAccess';
 import {
   REPEAT_COUNT_OPTIONS,
   REPEAT_MINUTES_OPTIONS,
   STOCK_HOUR_OPTIONS,
   type RepeatCount,
+  type ReminderSound,
   type RepeatMinutes,
 } from '@/features/reminders/types';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -48,49 +50,62 @@ function Toggle({
   );
 }
 
+function Radio({
+  label,
+  hint,
+  checked,
+  onSelect,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <label className="flex min-h-11 items-start gap-3">
+      <input
+        type="radio"
+        name="reminder-sound"
+        className="mt-1 size-5 accent-brand-600"
+        checked={checked}
+        onChange={onSelect}
+      />
+      <span>
+        <span className="block font-semibold text-ink">{label}</span>
+        {hint !== undefined && <span className="block text-sm text-ink-muted">{hint}</span>}
+      </span>
+    </label>
+  );
+}
+
 /**
- * Reminders of the Android app: what is switched on, whether the phone lets the application show them, and a test.
- * In a browser nothing can be raised while the page is closed, and the page says so instead of offering switches
- * that would do nothing.
+ * Reminders of the Android app: what is switched on, how loud it is, and a test. In a browser nothing can be raised
+ * while the page is closed, and the page says so instead of offering switches that would do nothing. Asking the
+ * phone for permission is done at start (ReminderPermissionPrompt); here one button asks again if it is still missing.
  */
 export function RemindersPage() {
   usePageTitle('Alarmy i przypomnienia');
   const { scheduler, settings: store } = useReminderServices();
   const settings = useReminderSettings();
   const supported = scheduler.isSupported();
-  const [permission, setPermission] = useState<ReminderPermission | null>(null);
-  const [exactAllowed, setExactAllowed] = useState<boolean | null>(null);
+  const { access, refresh } = useReminderAccess();
+  const [volume, setVolume] = useState<AlarmVolume | null>(null);
   const [testSent, setTestSent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-
-  // Raised after something that may have changed the phone's answer, so it is asked again.
-  const [checkVersion, setCheckVersion] = useState(0);
 
   useEffect(() => {
     if (!supported) return;
     let active = true;
-    const load = () => {
-      void Promise.all([scheduler.checkPermission(), scheduler.canScheduleExact()])
-        .then(([granted, exact]) => {
-          if (!active) return;
-          setPermission(granted);
-          setExactAllowed(exact);
-        })
-        .catch(() => {
-          if (active) setProblem('Nie udało się sprawdzić uprawnień telefonu.');
-        });
-    };
-    load();
-    // Back from the phone's settings: the answer may have changed.
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') load();
-    };
-    document.addEventListener('visibilitychange', onVisible);
+    void scheduler
+      .getAlarmVolume()
+      .then((current) => {
+        if (active) setVolume(current);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
-      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [supported, scheduler, checkVersion]);
+  }, [supported, scheduler]);
 
   const run = async (action: () => Promise<unknown>, failure: string) => {
     setProblem(null);
@@ -99,7 +114,7 @@ export function RemindersPage() {
     } catch {
       setProblem(failure);
     }
-    setCheckVersion((version) => version + 1);
+    refresh();
   };
 
   if (!supported) {
@@ -117,14 +132,43 @@ export function RemindersPage() {
   }
 
   const off = !settings.enabled;
+  const notificationsOff = access !== null && access.permission !== 'granted';
+  const exactOff = access !== null && access.permission === 'granted' && !access.exact;
   return (
     <>
       <PageHeader
         title="Alarmy i przypomnienia"
-        description="Telefon sam pokaże powiadomienie o czasie dawki, wizycie i kończącym się leku, także gdy aplikacja jest zamknięta."
+        description="Telefon sam pokaże powiadomienie o każdej dawce leku i o wizycie, także gdy aplikacja jest zamknięta."
       />
       <div className="space-y-6">
-        <ModuleCard title="Stan">
+        {(notificationsOff || exactOff) && (
+          <ModuleCard
+            title={notificationsOff ? 'Powiadomienia są wyłączone' : 'Alarmy mogą się spóźniać'}
+          >
+            <div className="space-y-3">
+              <p>
+                {notificationsOff
+                  ? 'Bez zgody telefonu przypomnienia się nie pojawią.'
+                  : 'Telefon nie pozwolił jeszcze na alarmy co do minuty.'}
+              </p>
+              <Button
+                onClick={() =>
+                  void run(
+                    () =>
+                      notificationsOff
+                        ? scheduler.requestPermission()
+                        : scheduler.openExactAlarmSettings(),
+                    'Nie udało się otworzyć ustawień telefonu.',
+                  )
+                }
+              >
+                {notificationsOff ? 'Włącz powiadomienia' : 'Włącz dokładne alarmy'}
+              </Button>
+            </div>
+          </ModuleCard>
+        )}
+
+        <ModuleCard title="Przypomnienia">
           <div className="space-y-4">
             <Toggle
               label="Przypomnienia włączone"
@@ -133,72 +177,77 @@ export function RemindersPage() {
                 store.update({ enabled });
               }}
             />
-            {permission === 'granted' ? (
-              <p>Telefon pozwala aplikacji pokazywać powiadomienia.</p>
-            ) : (
-              <div role="alert" className="space-y-2 rounded-control border border-warning-600 p-3">
-                <p className="font-semibold">
-                  {permission === 'denied'
-                    ? 'Powiadomienia są wyłączone dla tej aplikacji.'
-                    : 'Aplikacja nie ma jeszcze zgody na powiadomienia.'}
-                </p>
-                <p className="text-sm">
-                  Bez zgody przypomnienia się nie pojawią. Jeśli system nie pyta ponownie (po dwóch
-                  odmowach Android przestaje pytać), użyj drugiego przycisku i włącz powiadomienia
-                  dla Pigoowa.
-                </p>
-                <Button
-                  onClick={() =>
-                    void run(() => scheduler.requestPermission(), 'Nie udało się poprosić o zgodę.')
-                  }
-                >
-                  Zezwól na powiadomienia
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    void run(
-                      () => scheduler.openNotificationSettings(),
-                      'Nie udało się otworzyć ustawień telefonu.',
-                    )
-                  }
-                >
-                  Otwórz ustawienia powiadomień
-                </Button>
-              </div>
-            )}
-            {exactAllowed === false && (
-              <div className="space-y-2 rounded-control border border-line-card p-3">
-                <p className="font-semibold">Alarmy mogą się spóźniać o kilka minut</p>
-                <p className="text-sm">
-                  Telefon nie pozwolił aplikacji na alarmy co do minuty. Zezwól na „Alarmy i
-                  przypomnienia”, a przypomnienia o dawkach będą punktualne.
-                </p>
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    void run(
-                      () => scheduler.openExactAlarmSettings(),
-                      'Nie udało się otworzyć ustawień telefonu.',
-                    )
-                  }
-                >
-                  Otwórz ustawienia alarmów
-                </Button>
-              </div>
-            )}
             {problem !== null && (
               <p role="alert" className="font-medium text-danger-700">
                 {problem}
               </p>
             )}
+          </div>
+        </ModuleCard>
+
+        <ModuleCard title="Dźwięk">
+          <div className="space-y-4">
+            <fieldset className="space-y-2" disabled={off}>
+              <legend className="font-semibold text-ink">Jak ma dzwonić przypomnienie</legend>
+              {(
+                [
+                  ['alarm', 'Alarm', 'Głośny, słychać go nawet przy wyciszonym telefonie.'],
+                  ['normal', 'Zwykłe powiadomienie', 'Dźwięk powiadomień z ustawień telefonu.'],
+                ] satisfies [ReminderSound, string, string][]
+              ).map(([value, label, hint]) => (
+                <Radio
+                  key={value}
+                  label={label}
+                  hint={hint}
+                  checked={settings.sound === value}
+                  onSelect={() => {
+                    store.update({ sound: value });
+                  }}
+                />
+              ))}
+            </fieldset>
+            {settings.sound === 'alarm' && volume !== null && (
+              <div className="space-y-2">
+                <label htmlFor="alarm-volume" className="block font-semibold text-ink">
+                  Głośność alarmu: {String(Math.round((volume.level / volume.max) * 100))}%
+                </label>
+                <input
+                  id="alarm-volume"
+                  type="range"
+                  min={1}
+                  max={volume.max}
+                  step={1}
+                  value={Math.max(1, volume.level)}
+                  disabled={off}
+                  className="h-11 w-full accent-brand-600"
+                  onChange={(event) => {
+                    const level = Number(event.target.value);
+                    setVolume({ level, max: volume.max });
+                    void scheduler.setAlarmVolume(level).catch(() => undefined);
+                  }}
+                />
+                <Button
+                  variant="secondary"
+                  disabled={off}
+                  onClick={() =>
+                    void run(() => scheduler.previewAlarm(), 'Nie udało się odtworzyć dźwięku.')
+                  }
+                >
+                  Posłuchaj
+                </Button>
+              </div>
+            )}
             <div>
               <Button
                 variant="secondary"
-                disabled={off || permission !== 'granted'}
+                disabled={off}
                 onClick={() =>
                   void run(async () => {
-                    await scheduler.sendTest();
+                    if (access?.permission !== 'granted') {
+                      const permission = await scheduler.requestPermission();
+                      if (permission !== 'granted') return;
+                    }
+                    await scheduler.sendTest(settings.sound);
                     setTestSent(true);
                   }, 'Nie udało się zaplanować próbnego powiadomienia.')
                 }
@@ -207,8 +256,7 @@ export function RemindersPage() {
               </Button>
               {testSent && (
                 <p role="status" className="mt-2 text-sm text-ink-muted">
-                  Za kilka sekund powinno pojawić się powiadomienie. Jeśli go nie ma albo jest bez
-                  dźwięku, sprawdź ustawienia powiadomień i tryb „Nie przeszkadzać”.
+                  Za kilka sekund pojawi się powiadomienie.
                 </p>
               )}
             </div>
@@ -219,17 +267,14 @@ export function RemindersPage() {
           <div className="space-y-4">
             <Toggle
               label="Przypominaj o dawkach"
-              hint="Jedno powiadomienie na godzinę, także gdy kilka leków przypada o tej samej porze."
+              hint="Osobne powiadomienie dla każdego leku."
               checked={settings.doses}
               disabled={off}
               onChange={(doses) => {
                 store.update({ doses });
               }}
             />
-            <FormField
-              label="Powtarzaj, dopóki nie otworzysz powiadomienia"
-              hint="Dotknięcie powiadomienia ucisza jego powtórki. Dawkę oznaczasz w aplikacji."
-            >
+            <FormField label="Powtarzaj, dopóki nie otworzysz powiadomienia">
               {(control) => (
                 <Select
                   {...control}
@@ -328,24 +373,6 @@ export function RemindersPage() {
               )}
             </FormField>
           </div>
-        </ModuleCard>
-
-        <ModuleCard title="Dobrze wiedzieć">
-          <ul className="list-disc space-y-2 pl-5">
-            <li>
-              Przypomnienie pomaga, ale niczego nie gwarantuje. Oszczędzanie baterii, tryb „Nie
-              przeszkadzać” albo wyłączone powiadomienia mogą je wstrzymać lub wyciszyć.
-            </li>
-            <li>
-              Aplikacja planuje przypomnienia na 7 dni do przodu i odnawia je przy każdym otwarciu.
-              Otwórz ją przynajmniej raz w tygodniu.
-            </li>
-            <li>
-              Przesunięcie powiadomienia palcem nie zatrzymuje powtórek. Zatrzymuje je dotknięcie
-              powiadomienia albo oznaczenie dawki w aplikacji.
-            </li>
-            <li>Ustawienia dotyczą tego telefonu.</li>
-          </ul>
         </ModuleCard>
       </div>
     </>

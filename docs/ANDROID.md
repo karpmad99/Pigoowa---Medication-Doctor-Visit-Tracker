@@ -10,8 +10,8 @@ Plik `public/.well-known/assetlinks.json` i droga Bubblewrap z `docs/PLAY_STORE.
 
 ## Co robi aplikacja
 
-- **Dawki:** jedno powiadomienie na godzinę, także gdy kilka leków przypada o tej samej porze. Bez odpowiedzi powtarza się co 5–30 min
-  (domyślnie 10 min, 3 razy, ale nigdy za następną dawką tego dnia). Dotknięcie powiadomienia uciszają jego powtórki, a dawkę oznaczasz
+- **Dawki:** osobne powiadomienie dla każdego leku (nazwa leku i dawka w treści). Bez odpowiedzi powtarza się co 5–30 min
+  (domyślnie 10 min, 3 razy, ale nigdy za następną dawką tego dnia). Dotknięcie powiadomienia ucisza jego powtórki, a dawkę oznaczasz
   w aplikacji (wtedy znikają też wszystkie powiadomienia tej dawki).
 - **Wizyty:** wieczorem dzień przed (18:00) i godzinę przed, tylko dla wizyt o statusie „zaplanowana”.
 - **Zapas:** raz dziennie o wybranej porze, dopóki szacunek mówi, że lek się kończy (ta sama reguła co na pulpicie: własny próg albo mniej niż 7 dni).
@@ -19,7 +19,15 @@ Plik `public/.well-known/assetlinks.json` i droga Bubblewrap z `docs/PLAY_STORE.
   przy każdym otwarciu aplikacji, powrocie na pierwszy plan i każdym zapisie danych. Po restarcie telefonu przywraca go wtyczka.
 - Ustawienia (włączanie, powtórki, godzina zapasów) są **na telefonie**, nie na koncie.
 
-Przypomnienie pomaga i niczego nie gwarantuje (oszczędzanie baterii, „Nie przeszkadzać”, wyłączone powiadomienia). Aplikacja mówi to w ekranie „Alarmy”.
+**Zgoda przy starcie.** Gdy aplikacja się otwiera, a telefon nie dał zgody na powiadomienia, pokazuje okno „Włącz przypomnienia o lekach”
+z jednym przyciskiem (systemowe pytanie Androida 13+). Jeśli system przestał pytać (dwie odmowy), ten sam przycisk otwiera ustawienia
+powiadomień aplikacji. Potem, jeśli telefon wymaga, ten sam przycisk prowadzi do zgody na „Alarmy i przypomnienia” (dokładne alarmy).
+„Nie teraz” ukrywa okno do następnego uruchomienia.
+
+**Dźwięk.** Ekran „Alarmy” ma wybór: *Alarm* (kanał na strumieniu alarmów Androida, słychać także przy wyciszonym telefonie, głośność
+ustawia suwak w aplikacji i przycisk „Posłuchaj”) albo *Zwykłe powiadomienie*. Android nie pozwala ustawić głośności pojedynczego
+powiadomienia, dlatego suwak ustawia głośność alarmów telefonu. Kanały tworzy natywna wtyczka `PigoowaDevicePlugin.java`
+(dźwięku kanału nie da się zmienić po utworzeniu, więc są dwa kanały na rodzaj przypomnienia).
 
 ## Czego jeszcze nie ma (świadomie)
 
@@ -62,7 +70,7 @@ natywnej nie było sprawdzane** (adresy z maili wskazują na stronę, nie na apl
 
 Testy automatyczne obejmują planowanie, odnawianie i ekran ustawień. Samo pokazanie powiadomienia robi system, więc to trzeba zobaczyć na urządzeniu:
 
-1. Ekran **Alarmy**: zgoda na powiadomienia (Android 13+ pyta systemowym oknem), „Wyślij próbne powiadomienie” pojawia się po kilku sekundach, z dźwiękiem.
+1. Pierwsze uruchomienie: okno „Włącz przypomnienia o lekach” i systemowe pytanie o powiadomienia. Ekran **Alarmy**: suwak głośności, „Posłuchaj”, „Wyślij próbne powiadomienie” (po kilku sekundach, z dźwiękiem alarmu).
 2. Lek za 2–3 minuty: powiadomienie o czasie, powtórki co 5 min, dotknięcie uciszają powtórki, oznaczenie dawki usuwa kolejne.
 3. Zamknij aplikację całkiem (przesuń z listy ostatnich), zaplanuj lek na za kilka minut: powiadomienie nadal przychodzi.
 4. Uruchom telefon ponownie: zaplanowane przypomnienia nadal są.

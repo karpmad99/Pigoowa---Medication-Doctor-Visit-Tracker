@@ -93,7 +93,12 @@ export function ScheduleTimesEditor({ control, register, errors }: ScheduleTimes
                   )}
                 </FormField>
               </div>
-              <FormField label={`Dawka ${number}`} error={rowErrors?.doseAmount?.message} required>
+              <FormField
+                label={`Dawka ${number}`}
+                hint={doseUnit === '' ? undefined : `Ile przyjmujesz: ${doseUnit}?`}
+                error={rowErrors?.doseAmount?.message}
+                required
+              >
                 {(control) => (
                   <Input
                     {...control}

@@ -35,7 +35,7 @@ describe('syncReminders', () => {
     expect(outcome.status).toBe('scheduled');
     const reminders = scheduled(scheduler);
     expect(reminders.length).toBeGreaterThan(0);
-    expect(reminders[0]).toMatchObject({ key: 'dose:2026-10-15T20:00#0', kind: 'dose' });
+    expect(reminders[0]).toMatchObject({ key: 'dose:2026-10-15T20:00:med-1#0', kind: 'dose' });
     expect(outcome).toEqual({ status: 'scheduled', count: reminders.length });
   });
 
@@ -51,30 +51,21 @@ describe('syncReminders', () => {
     });
 
     expect(outcome).toEqual({ status: 'off' });
-    expect(scheduler.replaceAll).toHaveBeenCalledWith([]);
+    expect(scheduler.replaceAll).toHaveBeenCalledWith([], 'alarm');
     expect(scheduler.checkPermission).not.toHaveBeenCalled();
   });
 
-  it('asks for the permission only when there is something to remind of', async () => {
-    const empty = setup('prompt');
-    await syncReminders({
-      services: empty.services,
-      scheduler: empty.scheduler,
-      settings: DEFAULT_REMINDER_SETTINGS,
-      acknowledgedSlots,
-    });
-    expect(empty.scheduler.requestPermission).not.toHaveBeenCalled();
-
-    const withData = setup('prompt');
-    await withData.services.repositories.medications.create(evening);
+  it('never asks the phone for the permission itself: that is done at start', async () => {
+    const { services, scheduler } = setup('prompt');
+    await services.repositories.medications.create(evening);
     const outcome = await syncReminders({
-      services: withData.services,
-      scheduler: withData.scheduler,
+      services,
+      scheduler,
       settings: DEFAULT_REMINDER_SETTINGS,
       acknowledgedSlots,
     });
-    expect(withData.scheduler.requestPermission).toHaveBeenCalledOnce();
-    expect(outcome.status).toBe('scheduled');
+    expect(scheduler.requestPermission).not.toHaveBeenCalled();
+    expect(outcome).toEqual({ status: 'no-permission' });
   });
 
   it('schedules nothing and does not ask again when the permission was refused', async () => {
@@ -101,12 +92,12 @@ describe('syncReminders', () => {
       services,
       scheduler,
       settings: DEFAULT_REMINDER_SETTINGS,
-      acknowledgedSlots: new Set(['dose:2026-10-15T20:00']),
+      acknowledgedSlots: new Set(['dose:2026-10-15T20:00:med-1']),
     });
 
     const keys = scheduled(scheduler).map((reminder) => reminder.key);
-    expect(keys).toContain('dose:2026-10-15T20:00#0');
-    expect(keys).not.toContain('dose:2026-10-15T20:00#1');
+    expect(keys).toContain('dose:2026-10-15T20:00:med-1#0');
+    expect(keys).not.toContain('dose:2026-10-15T20:00:med-1#1');
   });
 
   it('passes a storage failure on to the caller', async () => {

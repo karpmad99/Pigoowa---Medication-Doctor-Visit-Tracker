@@ -8,7 +8,7 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onCreate(Bundle savedInstanceState) {
     // Plugins of this app must be registered before the bridge starts.
-    registerPlugin(AppSettingsPlugin.class);
+    registerPlugin(PigoowaDevicePlugin.class);
     super.onCreate(savedInstanceState);
   }
 }

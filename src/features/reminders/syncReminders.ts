@@ -9,7 +9,7 @@ export type SyncOutcome =
   | { status: 'scheduled'; count: number }
   /** Reminders are switched off: nothing is pending. */
   | { status: 'off' }
-  /** The phone does not let the application show notifications (asked, or not yet asked and nothing to remind of). */
+  /** The phone does not (yet) let the application show notifications. */
   | { status: 'no-permission' };
 
 /**
@@ -25,7 +25,7 @@ export async function syncReminders(input: {
 }): Promise<SyncOutcome> {
   const { services, scheduler, settings, acknowledgedSlots } = input;
   if (!settings.enabled) {
-    await scheduler.replaceAll([]);
+    await scheduler.replaceAll([], settings.sound);
     return { status: 'off' };
   }
 
@@ -47,11 +47,9 @@ export async function syncReminders(input: {
     timeZone,
   });
 
-  let permission = await scheduler.checkPermission();
-  // The system question is asked once there is something to remind of, not at first start for nothing.
-  if (permission === 'prompt' && plan.length > 0) permission = await scheduler.requestPermission();
-  if (permission !== 'granted') return { status: 'no-permission' };
+  // The permission is asked for at start (ReminderPermissionPrompt); here it is only looked at.
+  if ((await scheduler.checkPermission()) !== 'granted') return { status: 'no-permission' };
 
-  await scheduler.replaceAll(plan);
+  await scheduler.replaceAll(plan, settings.sound);
   return { status: 'scheduled', count: plan.length };
 }

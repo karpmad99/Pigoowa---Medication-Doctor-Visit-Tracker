@@ -74,14 +74,14 @@ describe('ReminderSync', () => {
   it('schedules the reminders when the application opens', async () => {
     const { scheduler } = await renderSync({ withMedication: true });
     await waitFor(() => {
-      expect(keysOf(scheduler)).toContain('dose:2026-10-15T20:00#0');
+      expect(keysOf(scheduler)).toContain('dose:2026-10-15T20:00:med-1#0');
     });
   });
 
   it('renews the plan after a write, so a recorded dose loses its reminders', async () => {
     const { scheduler } = await renderSync({ withMedication: true });
     await waitFor(() => {
-      expect(keysOf(scheduler)).toContain('dose:2026-10-15T20:00#0');
+      expect(keysOf(scheduler)).toContain('dose:2026-10-15T20:00:med-1#0');
     });
 
     // The write goes through the services the components use, so it is announced.
@@ -91,7 +91,7 @@ describe('ReminderSync', () => {
     });
 
     await waitFor(() => {
-      expect(keysOf(scheduler)).not.toContain('dose:2026-10-15T20:00#0');
+      expect(keysOf(scheduler)).not.toContain('dose:2026-10-15T20:00:med-1#0');
     });
   });
 
@@ -113,13 +113,13 @@ describe('ReminderSync', () => {
     });
 
     act(() => {
-      scheduler.open({ route: '/doses', slotKey: 'dose:2026-10-15T20:00' });
+      scheduler.open({ route: '/doses', slotKey: 'dose:2026-10-15T20:00:med-1' });
     });
 
     expect(await screen.findByText('strona dawek')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/doses');
-    expect(scheduler.cancelSlot).toHaveBeenCalledWith('dose:2026-10-15T20:00');
-    expect(reminders.acknowledged.get().has('dose:2026-10-15T20:00')).toBe(true);
+    expect(scheduler.cancelSlot).toHaveBeenCalledWith('dose:2026-10-15T20:00:med-1');
+    expect(reminders.acknowledged.get().has('dose:2026-10-15T20:00:med-1')).toBe(true);
   });
 
   it('opens the page of a tapped reminder that is not a dose without silencing anything', async () => {
