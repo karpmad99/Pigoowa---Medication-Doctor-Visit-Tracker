@@ -17,6 +17,7 @@ export interface FakeScheduler extends ReminderScheduler {
   requestPermission: Spy<'requestPermission'>;
   canScheduleExact: Spy<'canScheduleExact'>;
   openExactAlarmSettings: Spy<'openExactAlarmSettings'>;
+  openNotificationSettings: Spy<'openNotificationSettings'>;
   replaceAll: Spy<'replaceAll'>;
   cancelSlot: Spy<'cancelSlot'>;
   sendTest: Spy<'sendTest'>;
@@ -41,6 +42,7 @@ export function createFakeScheduler(overrides: { supported?: boolean } = {}): Fa
     }),
     canScheduleExact: vi.fn(() => Promise.resolve(scheduler.exact)),
     openExactAlarmSettings: vi.fn(() => Promise.resolve()),
+    openNotificationSettings: vi.fn(() => Promise.resolve()),
     replaceAll: vi.fn(() => Promise.resolve()),
     cancelSlot: vi.fn(() => Promise.resolve()),
     sendTest: vi.fn(() => Promise.resolve()),

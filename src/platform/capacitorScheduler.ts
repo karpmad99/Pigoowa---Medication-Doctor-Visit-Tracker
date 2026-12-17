@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { LocalNotificationSchema } from '@capacitor/local-notifications';
 import { assignNotificationIds } from '@/features/reminders/logic/notificationIds';
 import {
@@ -9,6 +9,12 @@ import {
 } from '@/features/reminders/scheduler';
 import type { PlannedReminder, ReminderKind } from '@/features/reminders/types';
 import { timestampToMs } from '@/utils/date';
+
+/** Small native helper of this app (android/.../AppSettingsPlugin.java): opens the phone's settings screens. */
+interface AppSettingsPlugin {
+  openNotificationSettings(): Promise<void>;
+}
+const appSettings = registerPlugin<AppSettingsPlugin>('AppSettings');
 
 const TEST_NOTIFICATION_ID = 2_000_000_000;
 const TEST_DELAY_MS = 5000;
@@ -127,6 +133,10 @@ function createCapacitorScheduler(): ReminderScheduler {
 
     async openExactAlarmSettings() {
       await (await plugin()).changeExactNotificationSetting();
+    },
+
+    async openNotificationSettings() {
+      await appSettings.openNotificationSettings();
     },
 
     async replaceAll(reminders) {

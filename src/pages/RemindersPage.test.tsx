@@ -100,6 +100,9 @@ describe('RemindersPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Wyślij próbne powiadomienie' })).toBeDisabled();
 
+    await user.click(screen.getByRole('button', { name: 'Otwórz ustawienia powiadomień' }));
+    expect(scheduler.openNotificationSettings).toHaveBeenCalledOnce();
+
     await user.click(screen.getByRole('button', { name: 'Zezwól na powiadomienia' }));
 
     expect(scheduler.requestPermission).toHaveBeenCalledOnce();

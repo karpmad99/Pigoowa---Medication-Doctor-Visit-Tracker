@@ -143,8 +143,9 @@ export function RemindersPage() {
                     : 'Aplikacja nie ma jeszcze zgody na powiadomienia.'}
                 </p>
                 <p className="text-sm">
-                  Bez zgody przypomnienia się nie pojawią. Jeśli system nie pyta ponownie, włącz
-                  powiadomienia w ustawieniach telefonu: Aplikacje, Pigoowa, Powiadomienia.
+                  Bez zgody przypomnienia się nie pojawią. Jeśli system nie pyta ponownie (po dwóch
+                  odmowach Android przestaje pytać), użyj drugiego przycisku i włącz powiadomienia
+                  dla Pigoowa.
                 </p>
                 <Button
                   onClick={() =>
@@ -152,6 +153,17 @@ export function RemindersPage() {
                   }
                 >
                   Zezwól na powiadomienia
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    void run(
+                      () => scheduler.openNotificationSettings(),
+                      'Nie udało się otworzyć ustawień telefonu.',
+                    )
+                  }
+                >
+                  Otwórz ustawienia powiadomień
                 </Button>
               </div>
             )}

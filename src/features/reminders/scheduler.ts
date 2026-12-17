@@ -22,6 +22,8 @@ export interface ReminderScheduler {
    */
   canScheduleExact(): Promise<boolean>;
   openExactAlarmSettings(): Promise<void>;
+  /** Opens the phone's notification settings of this app: the only way back once the system stopped asking. */
+  openNotificationSettings(): Promise<void>;
   /** Makes the phone's pending notifications exactly `reminders`: schedules new ones, drops the ones no longer wanted. */
   replaceAll(reminders: readonly PlannedReminder[]): Promise<void>;
   /** Drops what is still pending for one dose slot (the person has seen it). */
@@ -39,6 +41,7 @@ export const unsupportedScheduler: ReminderScheduler = {
   requestPermission: () => Promise.resolve('denied'),
   canScheduleExact: () => Promise.resolve(true),
   openExactAlarmSettings: () => Promise.resolve(),
+  openNotificationSettings: () => Promise.resolve(),
   replaceAll: () => Promise.resolve(),
   cancelSlot: () => Promise.resolve(),
   sendTest: () => Promise.resolve(),
