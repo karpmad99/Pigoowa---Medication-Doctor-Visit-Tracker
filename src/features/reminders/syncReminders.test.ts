@@ -51,7 +51,7 @@ describe('syncReminders', () => {
     });
 
     expect(outcome).toEqual({ status: 'off' });
-    expect(scheduler.replaceAll).toHaveBeenCalledWith([], 'alarm');
+    expect(scheduler.replaceAll).toHaveBeenCalledWith([], 'normal');
     expect(scheduler.checkPermission).not.toHaveBeenCalled();
   });
 

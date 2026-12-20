@@ -103,9 +103,14 @@ describe('RemindersPage', () => {
     expect(scheduler.openExactAlarmSettings).toHaveBeenCalledOnce();
   });
 
-  it('saves the sound and sets the alarm volume', async () => {
+  it('rings as an ordinary notification by default, and offers the alarm volume once the alarm is chosen', async () => {
     const user = userEvent.setup();
     const { scheduler, reminders } = renderPage();
+    expect(await screen.findByRole('radio', { name: /Zwykłe powiadomienie/ })).toBeChecked();
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: /^Alarm/ }));
+    expect(reminders.settings.get().sound).toBe('alarm');
     const slider = await screen.findByRole('slider', { name: /Głośność alarmu/ });
     fireEvent.change(slider, { target: { value: '6' } });
     expect(scheduler.setAlarmVolume).toHaveBeenCalledWith(6);
@@ -122,7 +127,7 @@ describe('RemindersPage', () => {
     const user = userEvent.setup();
     const { scheduler } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'Wyślij próbne powiadomienie' }));
-    expect(scheduler.sendTest).toHaveBeenCalledWith('alarm');
+    expect(scheduler.sendTest).toHaveBeenCalledWith('normal');
     expect(await screen.findByRole('status')).toHaveTextContent('Za kilka sekund');
   });
 

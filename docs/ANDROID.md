@@ -28,7 +28,7 @@ z jednym przyciskiem (systemowe pytanie Androida 13+). Jeśli system przestał p
 powiadomień aplikacji. Potem, jeśli telefon wymaga, ten sam przycisk prowadzi do zgody na „Alarmy i przypomnienia” (dokładne alarmy).
 „Nie teraz” ukrywa okno do następnego uruchomienia.
 
-**Dźwięk.** Ekran „Alarmy” ma wybór: *Alarm* (kanał na strumieniu alarmów Androida, słychać także przy wyciszonym telefonie, głośność
+**Dźwięk.** Domyślnie przypomnienia dzwonią jak zwykłe powiadomienia. Ekran „Alarmy” ma wybór: *Alarm* (kanał na strumieniu alarmów Androida, słychać także przy wyciszonym telefonie, głośność
 ustawia suwak w aplikacji i przycisk „Posłuchaj”) albo *Zwykłe powiadomienie*. Android nie pozwala ustawić głośności pojedynczego
 powiadomienia, dlatego suwak ustawia głośność alarmów telefonu. Kanały tworzy natywna wtyczka `PigoowaDevicePlugin.java`
 (dźwięku kanału nie da się zmienić po utworzeniu, więc są dwa kanały na rodzaj przypomnienia).
