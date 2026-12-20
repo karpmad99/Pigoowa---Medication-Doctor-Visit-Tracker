@@ -38,9 +38,12 @@ function channelId(kind: ReminderKind, sound: ReminderSound): string {
 }
 
 // The plugin is loaded only on the phone, so the web build never downloads it.
+// The plugin object is handed out inside a holder, never returned bare from an async function: it is a Proxy that
+// answers every property, `then` included, so a promise resolved with it would treat it as a promise and wait for
+// ever (the phone then seems not to answer anything).
 async function plugin() {
   const { LocalNotifications } = await import('@capacitor/local-notifications');
-  return LocalNotifications;
+  return { notifications: LocalNotifications };
 }
 
 function toPermission(state: string): ReminderPermission {
@@ -100,7 +103,10 @@ function toSchema(
 
 async function exactAlarmsAllowed(): Promise<boolean> {
   try {
-    return (await (await plugin()).checkExactNotificationSetting()).exact_alarm === 'granted';
+    return (
+      (await (await plugin()).notifications.checkExactNotificationSetting()).exact_alarm ===
+      'granted'
+    );
   } catch {
     return true;
   }
@@ -111,11 +117,11 @@ function createCapacitorScheduler(): ReminderScheduler {
     isSupported: () => true,
 
     async checkPermission() {
-      return toPermission((await (await plugin()).checkPermissions()).display);
+      return toPermission((await (await plugin()).notifications.checkPermissions()).display);
     },
 
     async requestPermission() {
-      const notifications = await plugin();
+      const { notifications } = await plugin();
       const before = toPermission((await notifications.checkPermissions()).display);
       if (before === 'granted') return before;
       const asked = Date.now();
@@ -130,11 +136,11 @@ function createCapacitorScheduler(): ReminderScheduler {
     canScheduleExact: exactAlarmsAllowed,
 
     async openExactAlarmSettings() {
-      await (await plugin()).changeExactNotificationSetting();
+      await (await plugin()).notifications.changeExactNotificationSetting();
     },
 
     async replaceAll(reminders, sound) {
-      const notifications = await plugin();
+      const { notifications } = await plugin();
       await ensureChannels();
       const exact = await exactAlarmsAllowed();
       const ids = assignNotificationIds(reminders.map((reminder) => reminder.key));
@@ -159,7 +165,7 @@ function createCapacitorScheduler(): ReminderScheduler {
     },
 
     async cancelSlot(slotKey) {
-      const notifications = await plugin();
+      const { notifications } = await plugin();
       const pending = await notifications.getPending();
       const same = pending.notifications.filter(
         (notification) => readExtra(notification.extra)?.slotKey === slotKey,
@@ -169,7 +175,7 @@ function createCapacitorScheduler(): ReminderScheduler {
     },
 
     async sendTest(sound) {
-      const notifications = await plugin();
+      const { notifications } = await plugin();
       await ensureChannels();
       await notifications.schedule({
         notifications: [
@@ -205,7 +211,7 @@ function createCapacitorScheduler(): ReminderScheduler {
     onOpened(handler) {
       let removed = false;
       let remove: (() => Promise<void>) | null = null;
-      void plugin().then(async (notifications) => {
+      void plugin().then(async ({ notifications }) => {
         const listener = await notifications.addListener(
           'localNotificationActionPerformed',
           ({ notification }) => {
