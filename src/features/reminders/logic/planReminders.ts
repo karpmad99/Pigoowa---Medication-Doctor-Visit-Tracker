@@ -41,8 +41,6 @@ export interface PlanInput {
   appointments: readonly Appointment[];
   stockEvents: readonly StockEvent[];
   settings: ReminderSettings;
-  /** Dose slots (`slotKey`) whose reminder the person has already opened: their repeats are not planned. */
-  acknowledgedSlots?: ReadonlySet<string>;
   /** Dose slots put off with "Drzemka" (`slotKey`) and the moment their reminders start again. */
   snoozedSlots?: ReadonlyMap<string, Timestamp>;
   now: Timestamp;
@@ -55,8 +53,8 @@ export interface PlanInput {
  *
  * - Doses: one notification for each dose (each medication at each time), so the person sees which medicine is
  *   due, only for doses that have no record. Unanswered, it repeats every `repeatMinutes`, `repeatCount` times,
- *   but never past the next dose time of that day, and not once the person has opened the reminder
- *   (`acknowledgedSlots`). It says only what is recorded, never that a dose was "missed" or "late" (DEC-50).
+ *   but never past the next dose time of that day. Only an answer stops the repeats ("Przyjęto", a record in the
+ *   application, or "Drzemka", which moves them): swiping the notification away or opening it does not. It says only what is recorded, never that a dose was "missed" or "late" (DEC-50).
  * - Visits: for those still `scheduled` and in the future, optionally at 18:00 the evening before and one
  *   hour before.
  * - Stock: one notification a day, at `stockTime`, for the next days on which the estimate says the stock is
@@ -106,7 +104,7 @@ function plus(instant: Timestamp, minutes: number): Timestamp {
 // ---- doses ------------------------------------------------------------------------------------------------
 
 function planDoseReminders(input: PlanInput): PlannedReminder[] {
-  const { medications, doseLogs, settings, now, timeZone, acknowledgedSlots, snoozedSlots } = input;
+  const { medications, doseLogs, settings, now, timeZone, snoozedSlots } = input;
   const repeatUntil = plus(now, REPEAT_PLAN_HOURS * 60);
   const today = getLocalDateInZone(now, timeZone);
   const result: PlannedReminder[] = [];
@@ -145,8 +143,6 @@ function planDoseReminders(input: PlanInput): PlannedReminder[] {
           if (offset > 0 && isAfter(start, repeatUntil)) return;
           // A repeat never runs into the next dose time: that one has its own notification.
           if (offset > 0 && nextStart !== null && compareTimestamps(at, nextStart) >= 0) return;
-          // Opening the reminder is the answer to it: the rest of its repeats stay quiet.
-          if (offset > 0 && acknowledgedSlots?.has(slotKey) === true) return;
           result.push({
             key: `${slotKey}#${String(repeat)}`,
             kind: 'dose',

@@ -1,6 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { createDeviceReminderServices } from '@/platform/deviceReminders';
-import type { AcknowledgedSlots } from './acknowledgements';
 import type { ReminderScheduler } from './scheduler';
 import type { SnoozedSlots } from './snoozes';
 import type { ReminderSettingsStore } from './settings';
@@ -9,7 +8,6 @@ import type { ReminderSettings } from './types';
 export interface ReminderServices {
   scheduler: ReminderScheduler;
   settings: ReminderSettingsStore;
-  acknowledged: AcknowledgedSlots;
   snoozed: SnoozedSlots;
 }
 

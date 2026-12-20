@@ -126,8 +126,6 @@ describe('ReminderSync: the buttons of a dose notification', () => {
         asLocalDate('2026-10-15'),
       ),
     ).toHaveLength(0);
-    // Not a tap on the notification itself: the repeats are not silenced.
-    expect(reminders.acknowledged.get().size).toBe(0);
   });
 });
 
@@ -174,8 +172,8 @@ describe('ReminderSync', () => {
     });
   });
 
-  it('opens the page of a tapped reminder and silences the repeats of its dose', async () => {
-    const { scheduler, reminders, router } = await renderSync();
+  it('opens the page of a tapped reminder and leaves its repeats going', async () => {
+    const { scheduler, router } = await renderSync();
     await waitFor(() => {
       expect(scheduler.replaceAll).toHaveBeenCalled();
     });
@@ -191,23 +189,8 @@ describe('ReminderSync', () => {
 
     expect(await screen.findByText('strona dawek')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/doses');
-    expect(scheduler.cancelSlot).toHaveBeenCalledWith('dose:2026-10-15T20:00:med-1');
-    expect(reminders.acknowledged.get().has('dose:2026-10-15T20:00:med-1')).toBe(true);
-  });
-
-  it('opens the page of a tapped reminder that is not a dose without silencing anything', async () => {
-    const { scheduler, reminders } = await renderSync();
-    await waitFor(() => {
-      expect(scheduler.replaceAll).toHaveBeenCalled();
-    });
-
-    act(() => {
-      scheduler.open({ route: '/doses', slotKey: null, action: 'open', dose: null });
-    });
-
-    expect(await screen.findByText('strona dawek')).toBeInTheDocument();
+    // Opening is not an answer: nothing is cancelled, so the reminder comes back in 10 minutes.
     expect(scheduler.cancelSlot).not.toHaveBeenCalled();
-    expect(reminders.acknowledged.get().size).toBe(0);
   });
 
   it('does not disturb the screen when scheduling fails', async () => {

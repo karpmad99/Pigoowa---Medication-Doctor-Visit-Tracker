@@ -13,7 +13,8 @@ Plik `public/.well-known/assetlinks.json` i droga Bubblewrap z `docs/PLAY_STORE.
 - **Dawki:** osobne powiadomienie dla każdego leku (nazwa i dawka w treści), z przyciskami **„Przyjęto”** i **„Drzemka”**.
   Bez odpowiedzi wraca **co 10 minut przez 3 godziny** (ale nigdy za następną dawką tego dnia). „Przyjęto” zapisuje dawkę jako przyjętą
   (tak jak lista dawek) i usuwa jej kolejne powiadomienia. „Drzemka” odkłada cały cykl o 10/15/30/60 min (ustawienie, domyślnie 30).
-  Dotknięcie samego powiadomienia otwiera aplikację i ucisza jego powtórki. Przesunięcie powiadomienia palcem **nie** zatrzymuje powtórek.
+  Dotknięcie samego powiadomienia tylko otwiera aplikację, a przesunięcie go palcem je zamyka: **żadne z tych działań nie zatrzymuje powtórek**.
+  Powtórki kończy dopiero odpowiedź: „Przyjęto”, zapis dawki w aplikacji albo „Drzemka”.
   Przyciski w powiadomieniach Capacitora na Androidzie zawsze otwierają aplikację (na chwilę wychodzi na wierzch), bo dane leżą w niej, a nie w systemie.
   Powtórki są planowane tylko dla dawek z najbliższych 24 godzin, dalsze mają samo pierwsze przypomnienie; plan odnawia się przy każdym
   otwarciu aplikacji i użyciu przycisku.

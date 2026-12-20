@@ -173,18 +173,6 @@ describe('planReminders: doses', () => {
     ]);
   });
 
-  it('silences the repeats of an acknowledged slot but keeps the first reminder and the other slots', () => {
-    const medication = makeMedication({
-      scheduleTimes: [scheduleTime('a', '18:00'), scheduleTime('b', '20:00')],
-    });
-    const result = plan({
-      medications: [medication],
-      acknowledgedSlots: new Set(['dose:2026-10-15T20:00:med-1']),
-    });
-    expect(doseOn(result, '2026-10-15T20:00')).toHaveLength(1);
-    expect(doseOn(result, '2026-10-15T18:00')).toHaveLength(4);
-  });
-
   it('plans seven days and no more', () => {
     const result = plan({ medications: [evening], settings: { repeatMinutes: 0 } });
     expect(keys(result)).toEqual([

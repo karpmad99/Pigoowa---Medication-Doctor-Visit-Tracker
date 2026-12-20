@@ -8,7 +8,6 @@ import type { PlannedReminder } from './types';
 
 // The test clock says 12:00 on 15 October 2026 in Warsaw.
 const evening = makeMedication({ scheduleTimes: [scheduleTime('t', '20:00')] });
-const acknowledgedSlots = new Set<string>();
 
 function setup(permission: 'granted' | 'denied' | 'prompt' = 'granted') {
   const services = createTestServices();
@@ -29,7 +28,6 @@ describe('syncReminders', () => {
       services,
       scheduler,
       settings: DEFAULT_REMINDER_SETTINGS,
-      acknowledgedSlots,
     });
 
     expect(outcome.status).toBe('scheduled');
@@ -47,7 +45,6 @@ describe('syncReminders', () => {
       services,
       scheduler,
       settings: { ...DEFAULT_REMINDER_SETTINGS, enabled: false },
-      acknowledgedSlots,
     });
 
     expect(outcome).toEqual({ status: 'off' });
@@ -62,7 +59,6 @@ describe('syncReminders', () => {
       services,
       scheduler,
       settings: DEFAULT_REMINDER_SETTINGS,
-      acknowledgedSlots,
     });
     expect(scheduler.requestPermission).not.toHaveBeenCalled();
     expect(outcome).toEqual({ status: 'no-permission' });
@@ -76,28 +72,11 @@ describe('syncReminders', () => {
       services,
       scheduler,
       settings: DEFAULT_REMINDER_SETTINGS,
-      acknowledgedSlots,
     });
 
     expect(outcome).toEqual({ status: 'no-permission' });
     expect(scheduler.requestPermission).not.toHaveBeenCalled();
     expect(scheduler.replaceAll).not.toHaveBeenCalled();
-  });
-
-  it('leaves out the repeats of an acknowledged slot', async () => {
-    const { services, scheduler } = setup();
-    await services.repositories.medications.create(evening);
-
-    await syncReminders({
-      services,
-      scheduler,
-      settings: DEFAULT_REMINDER_SETTINGS,
-      acknowledgedSlots: new Set(['dose:2026-10-15T20:00:med-1']),
-    });
-
-    const keys = scheduled(scheduler).map((reminder) => reminder.key);
-    expect(keys).toContain('dose:2026-10-15T20:00:med-1#0');
-    expect(keys).not.toContain('dose:2026-10-15T20:00:med-1#1');
   });
 
   it('passes a storage failure on to the caller', async () => {
@@ -108,7 +87,6 @@ describe('syncReminders', () => {
         services,
         scheduler,
         settings: DEFAULT_REMINDER_SETTINGS,
-        acknowledgedSlots,
       }),
     ).rejects.toThrow();
     expect(scheduler.replaceAll).not.toHaveBeenCalled();

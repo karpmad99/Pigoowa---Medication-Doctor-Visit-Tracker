@@ -17,7 +17,7 @@ const SETTLE_MS = 400;
  */
 export function ReminderSync() {
   const services = useServices();
-  const { scheduler, acknowledged, snoozed } = useReminderServices();
+  const { scheduler, snoozed } = useReminderServices();
   const settings = useReminderSettings();
   const navigate = useNavigate();
   const supported = scheduler.isSupported();
@@ -42,7 +42,6 @@ export function ReminderSync() {
             services,
             scheduler,
             settings,
-            acknowledgedSlots: acknowledged.get(),
             snoozedSlots: snoozed.get(),
           });
         } while (wantsAnother());
@@ -62,18 +61,16 @@ export function ReminderSync() {
 
     void run();
     const unsubscribeBus = services.changes.subscribe(soon);
-    const unsubscribeAcks = acknowledged.subscribe(soon);
     const unsubscribeSnoozes = snoozed.subscribe(soon);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       state.stopped = true;
       clearTimeout(timer);
       unsubscribeBus();
-      unsubscribeAcks();
       unsubscribeSnoozes();
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [supported, services, scheduler, settings, acknowledged, snoozed]);
+  }, [supported, services, scheduler, settings, snoozed]);
 
   useEffect(() => {
     if (!supported) return;
@@ -99,13 +96,11 @@ export function ReminderSync() {
           });
         return;
       }
-      if (slotKey !== null) {
-        acknowledged.add(slotKey);
-        silence();
-      }
+      // A tap on the notification itself only opens the page: it is not an answer, so the repeats go on until
+      // "Przyjęto", a record of the dose, or "Drzemka" says what happened.
       void navigate(route);
     });
-  }, [supported, scheduler, acknowledged, snoozed, navigate, services, settings.snoozeMinutes]);
+  }, [supported, scheduler, snoozed, navigate, services, settings.snoozeMinutes]);
 
   return null;
 }

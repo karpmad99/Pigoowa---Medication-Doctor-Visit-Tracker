@@ -22,10 +22,9 @@ export async function syncReminders(input: {
   services: AppServices;
   scheduler: ReminderScheduler;
   settings: ReminderSettings;
-  acknowledgedSlots: ReadonlySet<string>;
   snoozedSlots?: ReadonlyMap<string, Timestamp>;
 }): Promise<SyncOutcome> {
-  const { services, scheduler, settings, acknowledgedSlots, snoozedSlots } = input;
+  const { services, scheduler, settings, snoozedSlots } = input;
   if (!settings.enabled) {
     await scheduler.replaceAll([], settings.sound);
     return { status: 'off' };
@@ -44,7 +43,6 @@ export async function syncReminders(input: {
     appointments,
     stockEvents,
     settings,
-    acknowledgedSlots,
     snoozedSlots,
     now: clock.now(),
     timeZone,

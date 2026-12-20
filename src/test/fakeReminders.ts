@@ -1,5 +1,4 @@
 import { vi, type Mock } from 'vitest';
-import { createAcknowledgedSlots } from '@/features/reminders/acknowledgements';
 import type { ReminderServices } from '@/features/reminders/context';
 import type {
   OpenedReminder,
@@ -71,7 +70,6 @@ export function createFakeReminderServices(
   return {
     scheduler,
     settings: createReminderSettingsStore(storage),
-    acknowledged: createAcknowledgedSlots(storage),
     snoozed: createSnoozedSlots(storage),
   };
 }

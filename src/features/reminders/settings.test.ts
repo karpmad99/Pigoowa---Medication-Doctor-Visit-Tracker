@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeStorage } from '@/test/fakeStorage';
-import { createAcknowledgedSlots, REMINDER_ACKS_KEY } from './acknowledgements';
 import {
   createReminderSettingsStore,
   DEFAULT_REMINDER_SETTINGS,
@@ -92,36 +91,5 @@ describe('createReminderSettingsStore', () => {
     expect(store.get()).toEqual(DEFAULT_REMINDER_SETTINGS);
     store.update({ enabled: false });
     expect(store.get().enabled).toBe(false);
-  });
-});
-
-describe('createAcknowledgedSlots', () => {
-  it('remembers opened slots across restarts and tells the listeners', () => {
-    const storage = createFakeStorage();
-    const slots = createAcknowledgedSlots(storage);
-    const listener = vi.fn();
-    slots.subscribe(listener);
-    slots.add('dose:2026-10-15T08:00');
-    expect(slots.get().has('dose:2026-10-15T08:00')).toBe(true);
-    expect(listener).toHaveBeenCalledOnce();
-    expect(createAcknowledgedSlots(storage).get().has('dose:2026-10-15T08:00')).toBe(true);
-  });
-
-  it('keeps only the newest hundred', () => {
-    const slots = createAcknowledgedSlots(createFakeStorage());
-    for (let day = 1; day <= 120; day += 1) {
-      slots.add(
-        `dose:2026-${String(1 + Math.floor((day - 1) / 28)).padStart(2, '0')}-${String(((day - 1) % 28) + 1).padStart(2, '0')}T08:00`,
-      );
-    }
-    expect(slots.get().size).toBe(100);
-  });
-
-  it('ignores damaged storage', () => {
-    const storage = createFakeStorage();
-    storage.setItem(REMINDER_ACKS_KEY, '{not json');
-    expect(createAcknowledgedSlots(storage).get().size).toBe(0);
-    storage.setItem(REMINDER_ACKS_KEY, JSON.stringify(['dose:a', 5, null]));
-    expect([...createAcknowledgedSlots(storage).get()]).toEqual(['dose:a']);
   });
 });
