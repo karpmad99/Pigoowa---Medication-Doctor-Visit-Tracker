@@ -8,12 +8,10 @@ import { useReminderServices, useReminderSettings } from '@/features/reminders/c
 import type { AlarmVolume } from '@/features/reminders/scheduler';
 import { useReminderAccess } from '@/features/reminders/useReminderAccess';
 import {
-  REPEAT_COUNT_OPTIONS,
-  REPEAT_MINUTES_OPTIONS,
+  SNOOZE_MINUTES_OPTIONS,
   STOCK_HOUR_OPTIONS,
-  type RepeatCount,
   type ReminderSound,
-  type RepeatMinutes,
+  type SnoozeMinutes,
 } from '@/features/reminders/types';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { parseLocalTime } from '@/utils/date';
@@ -274,37 +272,22 @@ export function RemindersPage() {
                 store.update({ doses });
               }}
             />
-            <FormField label="Powtarzaj, dopóki nie otworzysz powiadomienia">
+            <FormField
+              label="Drzemka: przypomnij ponownie za"
+              hint="Bez odpowiedzi powiadomienie wraca co 10 minut, aż użyjesz „Przyjęto” albo „Drzemka”."
+            >
               {(control) => (
                 <Select
                   {...control}
                   disabled={off || !settings.doses}
-                  value={settings.repeatMinutes}
+                  value={settings.snoozeMinutes}
                   onChange={(event) => {
-                    store.update({ repeatMinutes: Number(event.target.value) as RepeatMinutes });
+                    store.update({ snoozeMinutes: Number(event.target.value) as SnoozeMinutes });
                   }}
                 >
-                  {REPEAT_MINUTES_OPTIONS.map((minutes) => (
+                  {SNOOZE_MINUTES_OPTIONS.map((minutes) => (
                     <option key={minutes} value={minutes}>
-                      {minutes === 0 ? 'Nie powtarzaj' : `Co ${String(minutes)} min`}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </FormField>
-            <FormField label="Ile razy powtórzyć">
-              {(control) => (
-                <Select
-                  {...control}
-                  disabled={off || !settings.doses || settings.repeatMinutes === 0}
-                  value={settings.repeatCount}
-                  onChange={(event) => {
-                    store.update({ repeatCount: Number(event.target.value) as RepeatCount });
-                  }}
-                >
-                  {REPEAT_COUNT_OPTIONS.map((count) => (
-                    <option key={count} value={count}>
-                      {String(count)}
+                      {`${String(minutes)} min`}
                     </option>
                   ))}
                 </Select>

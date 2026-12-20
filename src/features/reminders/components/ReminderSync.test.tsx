@@ -1,12 +1,12 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { ServicesProvider } from '@/app/ServicesProvider';
 import { useServices } from '@/hooks/useServices';
 import { createFakeReminderServices, createFakeScheduler } from '@/test/fakeReminders';
 import { makeDoseLog, makeMedication, scheduleTime } from '@/test/fixtures';
 import { createTestServices } from '@/test/services';
-import { asLocalTime } from '@/utils/date';
+import { asLocalDate, asLocalTime } from '@/utils/date';
 import { ReminderServicesContext } from '../context';
 import { ReminderSync } from './ReminderSync';
 
@@ -31,18 +31,21 @@ async function renderSync(options: { supported?: boolean; withMedication?: boole
   const services = createTestServices();
   const scheduler = createFakeScheduler({ supported: options.supported ?? true });
   const reminders = createFakeReminderServices(scheduler);
+  // ReminderSync lives in the layout, as in the application: it stays mounted when the page changes.
   const router = createMemoryRouter(
     [
       {
-        path: '/',
         element: (
           <>
             <ReminderSync />
-            <Writer />
+            <Outlet />
           </>
         ),
+        children: [
+          { path: '/', element: <Writer /> },
+          { path: '/doses', element: <p>strona dawek</p> },
+        ],
       },
-      { path: '/doses', element: <p>strona dawek</p> },
     ],
     { initialEntries: ['/'] },
   );
@@ -62,6 +65,71 @@ const lastPlan = (scheduler: ReturnType<typeof createFakeScheduler>) =>
 
 const keysOf = (scheduler: ReturnType<typeof createFakeScheduler>) =>
   lastPlan(scheduler).map((reminder) => reminder.key);
+
+const DOSE = { medicationId: 'med-1', date: '2026-10-15', time: '20:00' } as never;
+
+describe('ReminderSync: the buttons of a dose notification', () => {
+  it('"Przyjęto" records the dose as taken, drops its reminders and opens the doses', async () => {
+    const { services, scheduler } = await renderSync({ withMedication: true });
+    await waitFor(() => {
+      expect(keysOf(scheduler)).toContain('dose:2026-10-15T20:00:med-1#0');
+    });
+
+    act(() => {
+      scheduler.open({
+        route: '/doses',
+        slotKey: 'dose:2026-10-15T20:00:med-1',
+        action: 'taken',
+        dose: DOSE,
+      });
+    });
+
+    expect(await screen.findByText('strona dawek')).toBeInTheDocument();
+    const logs = await services.repositories.doseLogs.listByDateRange(
+      asLocalDate('2026-10-15'),
+      asLocalDate('2026-10-15'),
+    );
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ status: 'taken', medicationId: 'med-1' });
+    expect(scheduler.cancelSlot).toHaveBeenCalledWith('dose:2026-10-15T20:00:med-1');
+    await waitFor(() => {
+      expect(keysOf(scheduler)).not.toContain('dose:2026-10-15T20:00:med-1#0');
+    });
+  });
+
+  it('"Drzemka" puts the series off by the chosen time and records nothing', async () => {
+    const { services, scheduler, reminders } = await renderSync({ withMedication: true });
+    await waitFor(() => {
+      expect(keysOf(scheduler)).toContain('dose:2026-10-15T20:00:med-1#0');
+    });
+    act(() => {
+      reminders.settings.update({ snoozeMinutes: 60 });
+    });
+
+    act(() => {
+      scheduler.open({
+        route: '/doses',
+        slotKey: 'dose:2026-10-15T20:00:med-1',
+        action: 'snooze',
+        dose: DOSE,
+      });
+    });
+
+    // 12:00 in Warsaw is 10:00Z; an hour later the series starts again.
+    expect(reminders.snoozed.get().get('dose:2026-10-15T20:00:med-1')).toBe(
+      '2026-10-15T11:00:00.000Z',
+    );
+    expect(scheduler.cancelSlot).toHaveBeenCalledWith('dose:2026-10-15T20:00:med-1');
+    expect(
+      await services.repositories.doseLogs.listByDateRange(
+        asLocalDate('2026-10-15'),
+        asLocalDate('2026-10-15'),
+      ),
+    ).toHaveLength(0);
+    // Not a tap on the notification itself: the repeats are not silenced.
+    expect(reminders.acknowledged.get().size).toBe(0);
+  });
+});
 
 describe('ReminderSync', () => {
   it('does nothing where reminders are not supported', async () => {
@@ -113,7 +181,12 @@ describe('ReminderSync', () => {
     });
 
     act(() => {
-      scheduler.open({ route: '/doses', slotKey: 'dose:2026-10-15T20:00:med-1' });
+      scheduler.open({
+        route: '/doses',
+        slotKey: 'dose:2026-10-15T20:00:med-1',
+        action: 'open',
+        dose: null,
+      });
     });
 
     expect(await screen.findByText('strona dawek')).toBeInTheDocument();
@@ -129,7 +202,7 @@ describe('ReminderSync', () => {
     });
 
     act(() => {
-      scheduler.open({ route: '/doses', slotKey: null });
+      scheduler.open({ route: '/doses', slotKey: null, action: 'open', dose: null });
     });
 
     expect(await screen.findByText('strona dawek')).toBeInTheDocument();

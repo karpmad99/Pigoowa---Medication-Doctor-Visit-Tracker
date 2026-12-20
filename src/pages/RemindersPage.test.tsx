@@ -65,19 +65,11 @@ describe('RemindersPage', () => {
     expect(screen.getByRole('checkbox', { name: 'Godzinę przed wizytą' })).toBeDisabled();
   });
 
-  it('saves the repeat interval and the number of repeats', async () => {
+  it('saves how long "Drzemka" waits', async () => {
     const user = userEvent.setup();
     const { reminders } = renderPage();
-    await user.selectOptions(await screen.findByLabelText(/Powtarzaj, dopóki/), 'Co 30 min');
-    await user.selectOptions(screen.getByLabelText('Ile razy powtórzyć'), '5');
-    expect(reminders.settings.get()).toMatchObject({ repeatMinutes: 30, repeatCount: 5 });
-  });
-
-  it('disables the number of repeats when repeating is off', async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.selectOptions(await screen.findByLabelText(/Powtarzaj, dopóki/), 'Nie powtarzaj');
-    expect(screen.getByLabelText('Ile razy powtórzyć')).toBeDisabled();
+    await user.selectOptions(await screen.findByLabelText(/Drzemka: przypomnij/), '15 min');
+    expect(reminders.settings.get().snoozeMinutes).toBe(15);
   });
 
   it('switching everything off disables the other choices', async () => {

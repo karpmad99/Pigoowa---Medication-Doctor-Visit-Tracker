@@ -21,7 +21,14 @@ function plan(
     now: NOW,
     timeZone: ZONE,
     ...rest,
-    settings: { ...DEFAULT_REMINDER_SETTINGS, stock: false, appointments: false, ...settings },
+    settings: {
+      ...DEFAULT_REMINDER_SETTINGS,
+      // Three repeats unless a test says otherwise (the default is "until somebody answers", tested below).
+      repeatCount: 3,
+      stock: false,
+      appointments: false,
+      ...settings,
+    },
   });
 }
 
@@ -167,12 +174,15 @@ describe('planReminders: doses', () => {
   });
 
   it('silences the repeats of an acknowledged slot but keeps the first reminder and the other slots', () => {
+    const medication = makeMedication({
+      scheduleTimes: [scheduleTime('a', '18:00'), scheduleTime('b', '20:00')],
+    });
     const result = plan({
-      medications: [evening],
+      medications: [medication],
       acknowledgedSlots: new Set(['dose:2026-10-15T20:00:med-1']),
     });
     expect(doseOn(result, '2026-10-15T20:00')).toHaveLength(1);
-    expect(doseOn(result, '2026-10-16T20:00')).toHaveLength(4);
+    expect(doseOn(result, '2026-10-15T18:00')).toHaveLength(4);
   });
 
   it('plans seven days and no more', () => {
@@ -220,6 +230,56 @@ describe('planReminders: doses', () => {
   });
 });
 
+describe('planReminders: until somebody answers', () => {
+  const evening = makeMedication({ scheduleTimes: [scheduleTime('t', '20:00')] });
+  const settings = DEFAULT_REMINDER_SETTINGS;
+
+  it('repeats every 10 minutes for three hours by default', () => {
+    const result = doseOn(
+      planReminders({
+        medications: [evening],
+        doseLogs: [],
+        appointments: [],
+        stockEvents: [],
+        settings: { ...settings, stock: false, appointments: false },
+        now: NOW,
+        timeZone: ZONE,
+      }),
+      '2026-10-15T20:00',
+    );
+    expect(result).toHaveLength(19);
+    expect(result[0]?.at).toBe('2026-10-15T18:00:00.000Z');
+    expect(result[1]?.at).toBe('2026-10-15T18:10:00.000Z');
+    expect(result.at(-1)?.at).toBe('2026-10-15T21:00:00.000Z');
+  });
+
+  it('plans the repeats only for the next 24 hours, and just the first reminder further ahead', () => {
+    const result = plan({ medications: [evening], settings: { repeatCount: 18 } });
+    expect(doseOn(result, '2026-10-15T20:00')).toHaveLength(19);
+    // Tomorrow evening is more than 24 hours away.
+    expect(doseOn(result, '2026-10-16T20:00')).toHaveLength(1);
+    expect(doseOn(result, '2026-10-18T20:00')).toHaveLength(1);
+  });
+
+  it('gives every dose its own reminder with the dose to record from its button', () => {
+    const [first] = doseOn(plan({ medications: [evening] }), '2026-10-15T20:00');
+    expect(first?.dose).toEqual({ medicationId: 'med-1', date: '2026-10-15', time: '20:00' });
+  });
+
+  it('starts the series again at the moment of a snooze, and plans nothing before it', () => {
+    const result = plan({
+      medications: [evening],
+      snoozedSlots: new Map([['dose:2026-10-15T20:00:med-1', asTimestamp('2026-10-15T18:35:00Z')]]),
+    });
+    expect(doseOn(result, '2026-10-15T20:00').map((r) => r.at)).toEqual([
+      '2026-10-15T18:35:00.000Z',
+      '2026-10-15T18:45:00.000Z',
+      '2026-10-15T18:55:00.000Z',
+      '2026-10-15T19:05:00.000Z',
+    ]);
+  });
+});
+
 describe('planReminders: appointments', () => {
   const settings = { appointments: true, doses: false };
   // 2026-10-20T08:00Z is 10:00 in Warsaw.
@@ -236,6 +296,7 @@ describe('planReminders: appointments', () => {
         body: '10:00 · dr Nowak (kardiolog) · Przychodnia',
         route: '/appointments',
         slotKey: null,
+        dose: null,
       },
       expect.objectContaining({
         key: 'appointment:appt-1:2026-10-20T08:00:00.000Z:hour',
@@ -384,14 +445,24 @@ describe('planReminders: stock', () => {
 });
 
 describe('planReminders: result', () => {
-  it('is in time order and never longer than the limit', () => {
-    const times = Array.from({ length: 12 }, (_, i) =>
-      scheduleTime(`t${String(i)}`, `${String(8 + i).padStart(2, '0')}:00`),
+  it('is in time order, never longer than the limit, and drops repeats before first reminders', () => {
+    const medications = Array.from({ length: 10 }, (_, index) =>
+      makeMedication({
+        id: `m${String(index)}`,
+        name: `Lek ${String(index)}`,
+        scheduleTimes: [
+          scheduleTime(`a${String(index)}`, '08:00'),
+          scheduleTime(`b${String(index)}`, '12:00'),
+          scheduleTime(`c${String(index)}`, '20:00'),
+        ],
+      }),
     );
-    const result = plan({ medications: [makeMedication({ scheduleTimes: times })] });
+    const result = plan({ medications, settings: { repeatCount: 18 } });
     expect(result).toHaveLength(MAX_PLANNED_REMINDERS);
     const sorted = result.toSorted((a, b) => a.at.localeCompare(b.at));
     expect(result.map((r) => r.at)).toEqual(sorted.map((r) => r.at));
+    // 10 medicines x 3 times x 7 days: every one of them keeps its first reminder.
+    expect(result.filter((r) => r.key.endsWith('#0'))).toHaveLength(7 * 30 - 10 * 2);
   });
 
   it('has unique keys and does not change its input', () => {

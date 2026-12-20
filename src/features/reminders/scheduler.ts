@@ -8,9 +8,15 @@ export interface AlarmVolume {
   max: number;
 }
 
+/** What the person did with a notification: tapped it, or used one of its buttons. */
+export type ReminderAction = 'open' | 'taken' | 'snooze';
+
 export interface OpenedReminder {
   route: string;
   slotKey: string | null;
+  action: ReminderAction;
+  /** Doses only: which dose it was (what the "Przyjęto" button records). */
+  dose: PlannedReminder['dose'];
 }
 
 /**
@@ -45,7 +51,7 @@ export interface ReminderScheduler {
   setAlarmVolume(level: number): Promise<void>;
   /** Rings the alarm sound for a moment, at the current alarm volume. */
   previewAlarm(): Promise<void>;
-  /** Called when a notification is tapped. Returns the function that stops listening. */
+  /** Called when a notification is tapped or one of its buttons is used. Returns the function that stops listening. */
   onOpened(handler: (opened: OpenedReminder) => void): () => void;
 }
 

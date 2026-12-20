@@ -1,3 +1,4 @@
+import type { Timestamp } from '@/types/primitives';
 import type { AppServices } from '@/services/repositories';
 import { EARLIEST_LOCAL_DATE, LATEST_LOCAL_DATE } from '@/utils/date';
 import { planReminders } from './logic/planReminders';
@@ -22,8 +23,9 @@ export async function syncReminders(input: {
   scheduler: ReminderScheduler;
   settings: ReminderSettings;
   acknowledgedSlots: ReadonlySet<string>;
+  snoozedSlots?: ReadonlyMap<string, Timestamp>;
 }): Promise<SyncOutcome> {
-  const { services, scheduler, settings, acknowledgedSlots } = input;
+  const { services, scheduler, settings, acknowledgedSlots, snoozedSlots } = input;
   if (!settings.enabled) {
     await scheduler.replaceAll([], settings.sound);
     return { status: 'off' };
@@ -43,6 +45,7 @@ export async function syncReminders(input: {
     stockEvents,
     settings,
     acknowledgedSlots,
+    snoozedSlots,
     now: clock.now(),
     timeZone,
   });

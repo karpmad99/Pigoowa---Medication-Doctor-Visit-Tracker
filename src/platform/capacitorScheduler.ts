@@ -4,6 +4,7 @@ import { assignNotificationIds } from '@/features/reminders/logic/notificationId
 import {
   unsupportedScheduler,
   type OpenedReminder,
+  type ReminderAction,
   type ReminderPermission,
   type ReminderScheduler,
 } from '@/features/reminders/scheduler';
@@ -54,25 +55,65 @@ interface NotificationExtra {
   route: string;
   slotKey: string | null;
   kind: ReminderKind;
+  dose: PlannedReminder['dose'];
+}
+
+/** The buttons under a dose notification. The ids come back with the tap (`actionId`). */
+const DOSE_ACTION_TYPE = 'pigoowa-dose';
+const TAKEN_ACTION = 'taken';
+const SNOOZE_ACTION = 'snooze';
+
+function toReminderAction(actionId: unknown): ReminderAction {
+  return actionId === TAKEN_ACTION ? 'taken' : actionId === SNOOZE_ACTION ? 'snooze' : 'open';
+}
+
+function readDose(value: unknown): PlannedReminder['dose'] {
+  if (typeof value !== 'object' || value === null) return null;
+  const { medicationId, date, time } = value as Record<string, unknown>;
+  return typeof medicationId === 'string' && typeof date === 'string' && typeof time === 'string'
+    ? ({ medicationId, date, time } as PlannedReminder['dose'])
+    : null;
 }
 
 function readExtra(extra: unknown): NotificationExtra | null {
   if (typeof extra !== 'object' || extra === null) return null;
-  const { route, slotKey, kind } = extra as Record<string, unknown>;
+  const { route, slotKey, kind, dose } = extra as Record<string, unknown>;
   if (typeof route !== 'string') return null;
   return {
     route,
     slotKey: typeof slotKey === 'string' ? slotKey : null,
     kind: kind === 'dose' || kind === 'appointment' || kind === 'stock' ? kind : 'dose',
+    dose: readDose(dose),
   };
+}
+
+async function registerActions(): Promise<void> {
+  const { notifications } = await plugin();
+  await notifications.registerActionTypes({
+    types: [
+      {
+        id: DOSE_ACTION_TYPE,
+        actions: [
+          { id: TAKEN_ACTION, title: 'Przyjęto' },
+          { id: SNOOZE_ACTION, title: 'Drzemka' },
+        ],
+      },
+    ],
+  });
 }
 
 let channelsReady: Promise<void> | null = null;
 function ensureChannels(): Promise<void> {
-  channelsReady ??= device.createChannels().catch((error: unknown) => {
-    channelsReady = null;
-    throw error;
-  });
+  channelsReady ??= Promise.all([
+    device.createChannels(),
+    // Without the buttons the reminders still ring: a failure here must not take them away.
+    registerActions().catch(() => undefined),
+  ])
+    .then(() => undefined)
+    .catch((error: unknown) => {
+      channelsReady = null;
+      throw error;
+    });
   return channelsReady;
 }
 
@@ -86,6 +127,7 @@ function toSchema(
     route: reminder.route,
     slotKey: reminder.slotKey,
     kind: reminder.kind,
+    dose: reminder.dose,
   };
   return {
     id,
@@ -97,6 +139,7 @@ function toSchema(
     // Asked for explicitly (never left to the default): with the default, the plugin opens the system settings screen
     // whenever exact alarms are not allowed, and that must never happen while the plan is renewed in the background.
     isExactNotification: exact,
+    ...(reminder.kind === 'dose' ? { actionTypeId: DOSE_ACTION_TYPE } : {}),
     extra,
   };
 }
@@ -186,7 +229,12 @@ function createCapacitorScheduler(): ReminderScheduler {
             channelId: channelId('dose', sound),
             schedule: { at: new Date(Date.now() + TEST_DELAY_MS), allowWhileIdle: true },
             isExactNotification: await exactAlarmsAllowed(),
-            extra: { route: '/reminders', slotKey: null, kind: 'dose' } satisfies NotificationExtra,
+            extra: {
+              route: '/reminders',
+              slotKey: null,
+              kind: 'dose',
+              dose: null,
+            } satisfies NotificationExtra,
           },
         ],
       });
@@ -214,10 +262,15 @@ function createCapacitorScheduler(): ReminderScheduler {
       void plugin().then(async ({ notifications }) => {
         const listener = await notifications.addListener(
           'localNotificationActionPerformed',
-          ({ notification }) => {
+          ({ notification, actionId }) => {
             const extra = readExtra(notification.extra);
             if (extra !== null)
-              handler({ route: extra.route, slotKey: extra.slotKey } satisfies OpenedReminder);
+              handler({
+                route: extra.route,
+                slotKey: extra.slotKey,
+                action: toReminderAction(actionId),
+                dose: extra.dose,
+              } satisfies OpenedReminder);
           },
         );
         remove = () => listener.remove();

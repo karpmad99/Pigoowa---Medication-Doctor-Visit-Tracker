@@ -1,4 +1,4 @@
-import type { LocalTime, Timestamp } from '@/types/primitives';
+import type { Id, LocalDate, LocalTime, Timestamp } from '@/types/primitives';
 
 export type ReminderKind = 'dose' | 'appointment' | 'stock';
 
@@ -20,13 +20,16 @@ export interface PlannedReminder {
    * any of them (the person has seen it) can silence the rest.
    */
   slotKey: string | null;
+  /** Doses only: which dose this is, so its buttons ("Przyjęto") can record it without opening a screen first. */
+  dose: { medicationId: Id; date: LocalDate; time: LocalTime } | null;
 }
 
 /** How often an unanswered dose reminder repeats. 0 means it does not. */
 export const REPEAT_MINUTES_OPTIONS = [0, 5, 10, 15, 30] as const;
 export type RepeatMinutes = (typeof REPEAT_MINUTES_OPTIONS)[number];
 
-export const REPEAT_COUNT_OPTIONS = [1, 2, 3, 5] as const;
+/** 18 repeats every 10 minutes is three hours: "until somebody answers", within reason. */
+export const REPEAT_COUNT_OPTIONS = [1, 2, 3, 5, 12, 18] as const;
 export type RepeatCount = (typeof REPEAT_COUNT_OPTIONS)[number];
 
 /**
@@ -35,6 +38,10 @@ export type RepeatCount = (typeof REPEAT_COUNT_OPTIONS)[number];
  */
 export const REMINDER_SOUNDS = ['alarm', 'normal'] as const;
 export type ReminderSound = (typeof REMINDER_SOUNDS)[number];
+
+/** For how long the "Drzemka" button silences a dose reminder (minutes). */
+export const SNOOZE_MINUTES_OPTIONS = [10, 15, 30, 60] as const;
+export type SnoozeMinutes = (typeof SNOOZE_MINUTES_OPTIONS)[number];
 
 /** Times of day offered for the daily stock reminder. */
 export const STOCK_HOUR_OPTIONS = ['08:00', '09:00', '10:00', '12:00', '18:00'] as const;
@@ -49,6 +56,8 @@ export interface ReminderSettings {
   repeatMinutes: RepeatMinutes;
   /** How many times an unanswered dose reminder is repeated (when `repeatMinutes` is not 0). */
   repeatCount: RepeatCount;
+  /** How long "Drzemka" waits before the dose reminder comes back. */
+  snoozeMinutes: SnoozeMinutes;
   /** The sound of every reminder. */
   sound: ReminderSound;
   /** A reminder at 18:00 on the evening before a visit. */

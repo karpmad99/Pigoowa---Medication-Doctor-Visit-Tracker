@@ -10,9 +10,13 @@ Plik `public/.well-known/assetlinks.json` i droga Bubblewrap z `docs/PLAY_STORE.
 
 ## Co robi aplikacja
 
-- **Dawki:** osobne powiadomienie dla każdego leku (nazwa leku i dawka w treści). Bez odpowiedzi powtarza się co 5–30 min
-  (domyślnie 10 min, 3 razy, ale nigdy za następną dawką tego dnia). Dotknięcie powiadomienia ucisza jego powtórki, a dawkę oznaczasz
-  w aplikacji (wtedy znikają też wszystkie powiadomienia tej dawki).
+- **Dawki:** osobne powiadomienie dla każdego leku (nazwa i dawka w treści), z przyciskami **„Przyjęto”** i **„Drzemka”**.
+  Bez odpowiedzi wraca **co 10 minut przez 3 godziny** (ale nigdy za następną dawką tego dnia). „Przyjęto” zapisuje dawkę jako przyjętą
+  (tak jak lista dawek) i usuwa jej kolejne powiadomienia. „Drzemka” odkłada cały cykl o 10/15/30/60 min (ustawienie, domyślnie 30).
+  Dotknięcie samego powiadomienia otwiera aplikację i ucisza jego powtórki. Przesunięcie powiadomienia palcem **nie** zatrzymuje powtórek.
+  Przyciski w powiadomieniach Capacitora na Androidzie zawsze otwierają aplikację (na chwilę wychodzi na wierzch), bo dane leżą w niej, a nie w systemie.
+  Powtórki są planowane tylko dla dawek z najbliższych 24 godzin, dalsze mają samo pierwsze przypomnienie; plan odnawia się przy każdym
+  otwarciu aplikacji i użyciu przycisku.
 - **Wizyty:** wieczorem dzień przed (18:00) i godzinę przed, tylko dla wizyt o statusie „zaplanowana”.
 - **Zapas:** raz dziennie o wybranej porze, dopóki szacunek mówi, że lek się kończy (ta sama reguła co na pulpicie: własny próg albo mniej niż 7 dni).
 - Plan jest liczony z danych (`src/features/reminders/logic/planReminders.ts`, czysta funkcja z testami) na **7 dni do przodu** i odnawiany

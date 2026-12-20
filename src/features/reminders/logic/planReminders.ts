@@ -24,7 +24,12 @@ export const PLAN_DAYS = 7;
 /** Visits are planned this far ahead (two reminders each, so the cost is small). */
 export const APPOINTMENT_PLAN_DAYS = 60;
 /** The most notifications handed to the phone (Android allows far more, but a runaway plan helps nobody). */
-export const MAX_PLANNED_REMINDERS = 300;
+export const MAX_PLANNED_REMINDERS = 400;
+/**
+ * Repeats of a dose reminder are planned only for doses due within this many hours (the plan is renewed whenever the
+ * application opens or a button of a notification is used); later doses get their first reminder only.
+ */
+export const REPEAT_PLAN_HOURS = 24;
 
 const MS_PER_MINUTE = 60_000;
 const EVENING_BEFORE = asLocalTime('18:00');
@@ -38,6 +43,8 @@ export interface PlanInput {
   settings: ReminderSettings;
   /** Dose slots (`slotKey`) whose reminder the person has already opened: their repeats are not planned. */
   acknowledgedSlots?: ReadonlySet<string>;
+  /** Dose slots put off with "Drzemka" (`slotKey`) and the moment their reminders start again. */
+  snoozedSlots?: ReadonlyMap<string, Timestamp>;
   now: Timestamp;
   timeZone: string;
 }
@@ -65,9 +72,23 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
   if (settings.doses) planned.push(...planDoseReminders(input));
   if (settings.appointments) planned.push(...planAppointmentReminders(input));
   if (settings.stock) planned.push(...planStockReminders(input));
-  return planned
-    .toSorted((a, b) => compareTimestamps(a.at, b.at) || compareKeys(a.key, b.key))
-    .slice(0, MAX_PLANNED_REMINDERS);
+  return capByImportance(planned).toSorted(
+    (a, b) => compareTimestamps(a.at, b.at) || compareKeys(a.key, b.key),
+  );
+}
+
+/**
+ * Past the cap, the repeats go first (the latest ones first): a reminder that has no other, whether a dose, a visit
+ * or a stock warning, is never dropped for the sake of a repeat.
+ */
+function capByImportance(planned: readonly PlannedReminder[]): PlannedReminder[] {
+  if (planned.length <= MAX_PLANNED_REMINDERS) return [...planned];
+  const isRepeat = (reminder: PlannedReminder) => /#[1-9]\d*$/.test(reminder.key);
+  const byTime = (a: PlannedReminder, b: PlannedReminder) =>
+    compareTimestamps(a.at, b.at) || compareKeys(a.key, b.key);
+  const first = planned.filter((reminder) => !isRepeat(reminder)).toSorted(byTime);
+  const repeats = planned.filter(isRepeat).toSorted(byTime);
+  return [...first, ...repeats].slice(0, MAX_PLANNED_REMINDERS);
 }
 
 function compareKeys(a: string, b: string): number {
@@ -85,7 +106,8 @@ function plus(instant: Timestamp, minutes: number): Timestamp {
 // ---- doses ------------------------------------------------------------------------------------------------
 
 function planDoseReminders(input: PlanInput): PlannedReminder[] {
-  const { medications, doseLogs, settings, now, timeZone, acknowledgedSlots } = input;
+  const { medications, doseLogs, settings, now, timeZone, acknowledgedSlots, snoozedSlots } = input;
+  const repeatUntil = plus(now, REPEAT_PLAN_HOURS * 60);
   const today = getLocalDateInZone(now, timeZone);
   const result: PlannedReminder[] = [];
   const repeatOffsets =
@@ -109,14 +131,18 @@ function planDoseReminders(input: PlanInput): PlannedReminder[] {
     });
 
     slots.forEach((slot, index) => {
-      const start = starts[index];
-      if (start === null || start === undefined) return; // a time the clock change skipped
+      const scheduledStart = starts[index];
+      if (scheduledStart === null || scheduledStart === undefined) return; // a time the clock change skipped
       const nextStart = starts.slice(index + 1).find((value) => value !== null) ?? null;
       for (const dose of slot.doses) {
         const slotKey = `dose:${date}T${slot.time}:${dose.medicationId}`;
+        // "Drzemka" moves the whole series: it starts again at the chosen moment.
+        const start = snoozedSlots?.get(slotKey) ?? scheduledStart;
         repeatOffsets.forEach((offset, repeat) => {
           const at = plus(start, offset);
           if (!isAfter(at, now)) return;
+          // Far ahead only the first reminder is planned; the repeats come with the next renewal.
+          if (offset > 0 && isAfter(start, repeatUntil)) return;
           // A repeat never runs into the next dose time: that one has its own notification.
           if (offset > 0 && nextStart !== null && compareTimestamps(at, nextStart) >= 0) return;
           // Opening the reminder is the answer to it: the rest of its repeats stay quiet.
@@ -132,6 +158,7 @@ function planDoseReminders(input: PlanInput): PlannedReminder[] {
             body: doseBody(dose, repeat > 0),
             route: '/doses',
             slotKey,
+            dose: { medicationId: dose.medicationId, date, time: slot.time },
           });
         });
       }
@@ -187,6 +214,7 @@ function planAppointmentReminders(input: PlanInput): PlannedReminder[] {
           body: description,
           route: '/appointments',
           slotKey: null,
+          dose: null,
         });
       }
     }
@@ -201,6 +229,7 @@ function planAppointmentReminders(input: PlanInput): PlannedReminder[] {
           body: description,
           route: '/appointments',
           slotKey: null,
+          dose: null,
         });
       }
     }
@@ -272,6 +301,7 @@ function planStockReminders(input: PlanInput): PlannedReminder[] {
       body: `${lines.map(stockLine).join('; ')}. To szacunek, sprawdź opakowania.`,
       route: '/',
       slotKey: null,
+      dose: null,
     });
   }
   return result;

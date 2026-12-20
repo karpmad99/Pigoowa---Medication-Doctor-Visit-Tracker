@@ -7,6 +7,7 @@ import type {
   ReminderScheduler,
 } from '@/features/reminders/scheduler';
 import { createReminderSettingsStore } from '@/features/reminders/settings';
+import { createSnoozedSlots } from '@/features/reminders/snoozes';
 import { createFakeStorage } from './fakeStorage';
 
 type Spy<K extends keyof ReminderScheduler> = Mock<ReminderScheduler[K]>;
@@ -71,5 +72,6 @@ export function createFakeReminderServices(
     scheduler,
     settings: createReminderSettingsStore(storage),
     acknowledged: createAcknowledgedSlots(storage),
+    snoozed: createSnoozedSlots(storage),
   };
 }
