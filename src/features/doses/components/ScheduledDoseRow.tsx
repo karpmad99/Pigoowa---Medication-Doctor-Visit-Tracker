@@ -154,14 +154,14 @@ export function ScheduledDoseRow({
           )}
         </p>
       )}
-      {log !== null && log.status === 'taken' && log.takenAmount !== undefined && (
+      {log?.status === 'taken' && log.takenAmount !== undefined && (
         <p className="mt-2 text-base">
           <strong>Przyjęto: {formatAmount(log.takenAmount, log.doseUnit)}.</strong> Planowano wtedy:{' '}
           {recordedAmount}.
           {recordedAmount !== plannedAmount && <> Obecnie w harmonogramie: {plannedAmount}.</>}
         </p>
       )}
-      {log !== null && log.status === 'taken' && log.note != null && (
+      {log?.status === 'taken' && log.note != null && (
         <p className="mt-2 whitespace-pre-line break-words text-base">
           <span className="font-semibold">Notatka: </span>
           {log.note}

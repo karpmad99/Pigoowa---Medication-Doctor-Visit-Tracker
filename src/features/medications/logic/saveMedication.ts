@@ -37,7 +37,7 @@ function stockOf(
   // another unit than the dose unit is allowed (the estimate is then unavailable); it is never
   // converted or replaced.
   const unit = fields.stockUnit ?? fields.doseUnit;
-  if (previous !== null && previous.quantity === fields.stockQuantity && previous.unit === unit) {
+  if (previous?.quantity === fields.stockQuantity && previous.unit === unit) {
     return { ok: true, stock: previous };
   }
   const built = buildMedicationStock({ quantity: fields.stockQuantity, unit }, now);

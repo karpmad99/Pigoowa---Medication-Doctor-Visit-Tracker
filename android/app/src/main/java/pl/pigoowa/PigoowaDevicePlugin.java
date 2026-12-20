@@ -25,7 +25,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "PigoowaDevice")
 public class PigoowaDevicePlugin extends Plugin {
 
-  private static final long VISIBILITY_PUBLIC = 1;
+  /** On a locked phone the notification shows no medicine name: health data should not be readable by a passer-by. */
+  private static final long VISIBILITY_PRIVATE = 0;
   private static final long PREVIEW_MS = 3000;
   private static final long[] VIBRATION = {0, 400, 200, 400};
 
@@ -69,7 +70,7 @@ public class PigoowaDevicePlugin extends Plugin {
             alarm ? kind[1] + " (alarm)" : kind[1],
             NotificationManager.IMPORTANCE_HIGH);
     channel.setDescription(kind[2]);
-    channel.setLockscreenVisibility((int) VISIBILITY_PUBLIC);
+    channel.setLockscreenVisibility((int) VISIBILITY_PRIVATE);
     channel.enableVibration(true);
     channel.setVibrationPattern(VIBRATION);
     channel.enableLights(true);

@@ -43,7 +43,7 @@ function DetailsForm({
   onClose: () => void;
 }) {
   const log = dose.log;
-  const editing = log !== null && log.status === 'taken';
+  const editing = log?.status === 'taken';
   const planned = editing ? log.doseAmount : dose.doseAmount;
   const unit = editing ? log.doseUnit : dose.doseUnit;
   const [amount, setAmount] = useState(

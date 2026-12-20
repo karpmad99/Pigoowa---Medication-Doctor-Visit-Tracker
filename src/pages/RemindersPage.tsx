@@ -131,7 +131,7 @@ export function RemindersPage() {
 
   const off = !settings.enabled;
   const notificationsOff = access !== null && access.permission !== 'granted';
-  const exactOff = access !== null && access.permission === 'granted' && !access.exact;
+  const exactOff = access?.permission === 'granted' && !access.exact;
   return (
     <>
       <PageHeader
