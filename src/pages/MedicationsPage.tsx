@@ -228,7 +228,7 @@ export function MedicationsPage() {
     <>
       <PageHeader
         title="Leki"
-        description="Twoje leki, harmonogramy dawkowania i szacunkowy zapas. Harmonogram ustawiasz samodzielnie."
+        description="Twoje leki, godziny dawek i zapasy."
         actions={<ButtonLink to="/medications/new">Dodaj lek</ButtonLink>}
       />
 
@@ -275,7 +275,7 @@ export function MedicationsPage() {
         <EmptyState
           icon="pill"
           title="Nie dodano jeszcze żadnego leku"
-          description="Dodaj pierwszy lek i jego godziny przyjmowania, aby zobaczyć tu harmonogram. Dane są zapisywane tylko w tej przeglądarce."
+          description="Dodaj pierwszy lek i godziny przyjmowania, aby zobaczyć tu harmonogram."
           action={<ButtonLink to="/medications/new">Dodaj pierwszy lek</ButtonLink>}
         />
       )}

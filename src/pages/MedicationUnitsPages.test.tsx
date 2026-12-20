@@ -198,8 +198,10 @@ describe('add medication: strength', () => {
   });
 
   it('offers only the strength units, never a dose or stock unit', async () => {
+    const user = userEvent.setup();
     renderApp('/medications/new');
     await screen.findByRole('heading', { level: 1, name: 'Dodaj lek' });
+    await user.click(screen.getByText('Więcej opcji (nieobowiązkowe)'));
 
     expect(optionsOf('Moc: jednostka')).toEqual([
       'Nie podano',
@@ -249,8 +251,10 @@ describe('add medication: strength', () => {
   });
 
   it('groups the two parts under one label for a screen reader', async () => {
+    const user = userEvent.setup();
     renderApp('/medications/new');
     await screen.findByRole('heading', { level: 1, name: 'Dodaj lek' });
+    await user.click(screen.getByText('Więcej opcji (nieobowiązkowe)'));
 
     expect(screen.getByRole('group', { name: 'Moc leku (opcjonalnie)' })).toBeVisible();
   });

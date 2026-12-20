@@ -165,7 +165,7 @@ export function DoseHistoryPage() {
     <>
       <PageHeader
         title="Historia przyjmowania"
-        description="Zapisy dawek oznaczonych jako przyjęte lub pominięte. Dawki zaplanowane, ale niezapisane, nie są tu pokazywane."
+        description="Dawki oznaczone jako przyjęte lub pominięte."
         actions={
           <ButtonLink to="/doses" variant="secondary">
             Widok dnia

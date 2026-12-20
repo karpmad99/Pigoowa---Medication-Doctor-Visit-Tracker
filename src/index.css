@@ -46,6 +46,11 @@
 }
 
 @layer base {
+  /* Larger than the browser default (18 px instead of 16): everything is sized in rem, so the whole interface grows. */
+  html {
+    font-size: 112.5%;
+  }
+
   body {
     background-color: var(--color-canvas);
     color: var(--color-ink);

@@ -34,7 +34,7 @@ export function DashboardPage() {
     <>
       <PageHeader
         title="Pulpit"
-        description="Dzisiejsze dawki, najbliższe wizyty i szacunkowy stan zapasów w jednym miejscu."
+        description="Dzisiejsze dawki, najbliższe wizyty i zapasy leków."
       />
       <div className="space-y-10">
         <TodayDosesPanel

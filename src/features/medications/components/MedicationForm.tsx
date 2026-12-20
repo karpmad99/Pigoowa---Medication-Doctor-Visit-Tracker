@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
@@ -103,6 +104,26 @@ export function MedicationForm({
     list.length === 0 ||
     unitChoices(list, stored, unit).selected !== null;
 
+  // The optional fields live in a "more options" section. It starts open when editing a medicine that already has
+  // some of them, and opens by itself when one of them has an error or the threshold needs attention.
+  const [extrasOpen, setExtrasOpen] = useState(
+    [
+      initialValues.strengthValue,
+      initialValues.strengthUnit,
+      initialValues.endDate,
+      initialValues.lowStockThreshold,
+      initialValues.notes,
+    ].some((value) => value.trim() !== ''),
+  );
+  const hasExtraErrors = [
+    errors.strengthValue,
+    errors.strengthUnit,
+    errors.endDate,
+    errors.lowStockThreshold,
+    errors.notes,
+  ].some((error) => error !== undefined);
+  const showExtras = extrasOpen || hasExtraErrors || thresholdUnitDiffers;
+
   return (
     <form
       noValidate
@@ -201,55 +222,13 @@ export function MedicationForm({
             )
           }
         </FormField>
-
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold text-ink">Moc leku (opcjonalnie)</legend>
-          <p className="text-sm text-ink-muted">
-            Na przykład 500 mg, tak jak jest napisane na opakowaniu. To tylko informacja: nie
-            zmienia dawki ani zapasu i nie jest używana w żadnych obliczeniach.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="Moc: liczba" error={errors.strengthValue?.message}>
-              {(field) => (
-                <Input
-                  {...field}
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  {...register('strengthValue')}
-                />
-              )}
-            </FormField>
-            <FormField label="Moc: jednostka" error={errors.strengthUnit?.message}>
-              {(field) => (
-                <Select {...field} {...register('strengthUnit')}>
-                  <option value="">Nie podano</option>
-                  {STRENGTH_UNITS.map((unit) => (
-                    <option key={unit} value={unit}>
-                      {unit}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </FormField>
-          </div>
-        </fieldset>
       </div>
 
       <ScheduleTimesEditor control={control} register={register} errors={errors} />
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <FormField label="Data rozpoczęcia" error={errors.startDate?.message} required>
-          {(field) => <Input {...field} type="date" {...register('startDate')} />}
-        </FormField>
-        <FormField
-          label="Data zakończenia"
-          hint="Ostatni dzień przyjmowania. Zostaw puste, jeśli lek nie ma daty zakończenia."
-          error={errors.endDate?.message}
-        >
-          {(field) => <Input {...field} type="date" {...register('endDate')} />}
-        </FormField>
-      </div>
+      <FormField label="Data rozpoczęcia" error={errors.startDate?.message} required>
+        {(field) => <Input {...field} type="date" {...register('startDate')} />}
+      </FormField>
 
       <div className="space-y-3">
         <FormField
@@ -333,56 +312,108 @@ export function MedicationForm({
         )}
       </div>
 
-      <div className="space-y-3">
-        <FormField
-          label="Własny próg niskiego zapasu"
-          hint={`Opcjonalnie. Ostrzeżenie „Niski zapas” pojawi się, gdy szacowany zapas będzie równy progowi lub mniejszy, w jednostce zapasu${stockUnit === '' ? '' : `: ${stockUnit}`}. Bez progu ostrzegamy, gdy zapasu wystarczy na mniej niż 7 dni.`}
-          error={errors.lowStockThreshold?.message}
-        >
-          {(field) => (
-            <Input
-              {...field}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              {...register('lowStockThreshold', {
-                onChange: () => {
-                  // A number typed now is in the stock unit.
-                  setValue('lowStockThresholdUnit', '');
-                },
-              })}
-            />
-          )}
-        </FormField>
-        {thresholdUnitDiffers && (
-          <div role="status" className="space-y-2 text-sm font-medium text-warning-800">
-            <p className="flex gap-2">
-              <Icon name="alert" className="mt-0.5 size-4" />
-              <span>
-                Próg jest zapisany w jednostce „{thresholdUnit}”, a zapas jest liczony w jednostce „
-                {stockUnit}”. Nie przeliczamy jednostek, więc próg nie działa i obowiązuje reguła 7
-                dni.
-              </span>
-            </p>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setValue('lowStockThresholdUnit', '');
-              }}
-            >
-              Licz ten próg w jednostce zapasu: {stockUnit}
-            </Button>
-          </div>
-        )}
-      </div>
-
-      <FormField
-        label="Notatki"
-        hint="Opcjonalnie. Nie wpisuj więcej danych, niż potrzebujesz."
-        error={errors.notes?.message}
+      <details
+        open={showExtras}
+        onToggle={(event) => {
+          setExtrasOpen(event.currentTarget.open);
+        }}
+        className="rounded-card border border-line-card bg-surface p-4"
       >
-        {(field) => <Textarea {...field} {...register('notes')} />}
-      </FormField>
+        <summary className="cursor-pointer text-base font-semibold text-ink">
+          Więcej opcji (nieobowiązkowe)
+        </summary>
+        <div className="mt-4 space-y-5">
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold text-ink">Moc leku (opcjonalnie)</legend>
+            <p className="text-sm text-ink-muted">
+              Na przykład 500 mg, tak jak jest napisane na opakowaniu. To tylko informacja: nie
+              zmienia dawki ani zapasu i nie jest używana w żadnych obliczeniach.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label="Moc: liczba" error={errors.strengthValue?.message}>
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    {...register('strengthValue')}
+                  />
+                )}
+              </FormField>
+              <FormField label="Moc: jednostka" error={errors.strengthUnit?.message}>
+                {(field) => (
+                  <Select {...field} {...register('strengthUnit')}>
+                    <option value="">Nie podano</option>
+                    {STRENGTH_UNITS.map((unit) => (
+                      <option key={unit} value={unit}>
+                        {unit}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </FormField>
+            </div>
+          </fieldset>
+          <FormField
+            label="Data zakończenia"
+            hint="Ostatni dzień przyjmowania. Zostaw puste, jeśli lek nie ma daty zakończenia."
+            error={errors.endDate?.message}
+          >
+            {(field) => <Input {...field} type="date" {...register('endDate')} />}
+          </FormField>
+          <div className="space-y-3">
+            <FormField
+              label="Własny próg niskiego zapasu"
+              hint={`Opcjonalnie. Ostrzeżenie „Niski zapas” pojawi się, gdy szacowany zapas będzie równy progowi lub mniejszy, w jednostce zapasu${stockUnit === '' ? '' : `: ${stockUnit}`}. Bez progu ostrzegamy, gdy zapasu wystarczy na mniej niż 7 dni.`}
+              error={errors.lowStockThreshold?.message}
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  {...register('lowStockThreshold', {
+                    onChange: () => {
+                      // A number typed now is in the stock unit.
+                      setValue('lowStockThresholdUnit', '');
+                    },
+                  })}
+                />
+              )}
+            </FormField>
+            {thresholdUnitDiffers && (
+              <div role="status" className="space-y-2 text-sm font-medium text-warning-800">
+                <p className="flex gap-2">
+                  <Icon name="alert" className="mt-0.5 size-4" />
+                  <span>
+                    Próg jest zapisany w jednostce „{thresholdUnit}”, a zapas jest liczony w
+                    jednostce „{stockUnit}”. Nie przeliczamy jednostek, więc próg nie działa i
+                    obowiązuje reguła 7 dni.
+                  </span>
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setValue('lowStockThresholdUnit', '');
+                  }}
+                >
+                  Licz ten próg w jednostce zapasu: {stockUnit}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <FormField
+            label="Notatki"
+            hint="Opcjonalnie. Nie wpisuj więcej danych, niż potrzebujesz."
+            error={errors.notes?.message}
+          >
+            {(field) => <Textarea {...field} {...register('notes')} />}
+          </FormField>
+        </div>
+      </details>
 
       {saveError && (
         <ErrorState

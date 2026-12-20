@@ -209,7 +209,7 @@ export function AppointmentsPage() {
     <>
       <PageHeader
         title="Wizyty"
-        description="Nadchodzące i minione wizyty u lekarzy. Zapisujesz tylko termin i swoje notatki; aplikacja nie ocenia, czy wizyta jest potrzebna."
+        description="Nadchodzące i minione wizyty u lekarzy."
         actions={addButton}
       />
 
@@ -251,7 +251,7 @@ export function AppointmentsPage() {
         <EmptyState
           icon="calendar"
           title="Nie dodano jeszcze żadnej wizyty"
-          description="Dodaj pierwszą wizytę, aby zobaczyć tu terminy. Dane są zapisywane tylko w tej przeglądarce."
+          description="Dodaj pierwszą wizytę, aby zobaczyć tu terminy."
           action={<ButtonLink to="/appointments/new">Dodaj pierwszą wizytę</ButtonLink>}
         />
       )}

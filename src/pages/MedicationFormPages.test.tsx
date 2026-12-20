@@ -49,6 +49,20 @@ const allLogs = (services: Services) =>
   );
 
 describe('add medication: the form', () => {
+  it('keeps the optional fields in a section that is closed until the person wants them', async () => {
+    const user = userEvent.setup();
+    renderApp('/medications/new');
+    await screen.findByRole('heading', { level: 1, name: 'Dodaj lek' });
+    const more = screen.getByText('Więcej opcji (nieobowiązkowe)').closest('details');
+    expect(more).not.toHaveAttribute('open');
+    expect(screen.getByRole('textbox', { name: /^Notatki/ })).not.toBeVisible();
+
+    await user.click(screen.getByText('Więcej opcji (nieobowiązkowe)'));
+
+    expect(more).toHaveAttribute('open');
+    expect(screen.getByRole('textbox', { name: /^Notatki/ })).toBeVisible();
+  });
+
   it('asks "Ile przyjmujesz" under the dose, in the unit that was chosen', async () => {
     const user = userEvent.setup();
     renderApp('/medications/new');
@@ -100,11 +114,7 @@ describe('add medication: the form', () => {
     await user.tab();
     expect(field('Jednostka dawki')).toHaveFocus();
     await user.keyboard('tabletka');
-    // The optional strength (a number, then its unit) comes before the schedule.
-    await user.tab();
-    expect(field('Moc: liczba')).toHaveFocus();
-    await user.tab();
-    expect(screen.getByRole('combobox', { name: 'Moc: jednostka' })).toHaveFocus();
+    // The optional strength is in the closed "more options" section, so the schedule comes next.
     await user.tab();
     expect(timeField(1)).toHaveFocus();
     setTime(1, '08:00');

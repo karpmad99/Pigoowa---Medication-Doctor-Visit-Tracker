@@ -103,7 +103,7 @@ export function DosesPage() {
     <>
       <PageHeader
         title="Dawki"
-        description="Dawki zaplanowane na wybrany dzień. Zapisujesz tylko to, co faktycznie się stało; dawka bez zapisu nie jest uznawana ani za przyjętą, ani za pominiętą."
+        description="Dawki na wybrany dzień. Dawka bez zapisu nie jest uznawana ani za przyjętą, ani za pominiętą."
         actions={
           <ButtonLink to="/doses/history" variant="secondary">
             Historia przyjmowania

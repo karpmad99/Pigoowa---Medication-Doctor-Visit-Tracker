@@ -4,6 +4,7 @@ import { useAppMode } from '@/app/appMode';
 import { ReminderPermissionPrompt } from '@/features/reminders/components/ReminderPermissionPrompt';
 import { ReminderSync } from '@/features/reminders/components/ReminderSync';
 import { useReminderServices } from '@/features/reminders/context';
+import { isNativeApp } from '@/platform/nativeApp';
 import { AccountBar } from './AccountBar';
 import { DemoBanner } from './DemoBanner';
 import { MigrationNotice } from './MigrationNotice';
@@ -92,7 +93,7 @@ export function AppShell() {
       <div className="flex flex-1 flex-col">
         {mode.kind === 'demo' ? (
           <>
-            <DemoBanner />
+            {!isNativeApp() && <DemoBanner />}
             <MigrationNotice />
           </>
         ) : (
