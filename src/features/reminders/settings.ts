@@ -30,7 +30,7 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
   stock: true,
   repeatMinutes: 10,
   repeatCount: 18,
-  snoozeMinutes: 30,
+  snoozeMinutes: 10,
   sound: 'normal',
   appointmentEveningBefore: true,
   appointmentHourBefore: true,

@@ -70,8 +70,8 @@ describe('planReminders: doses', () => {
       body: '1 tabletka, godz. 20:00.',
       route: '/doses',
     });
-    expect(result[1]?.title).toBe('Przypomnienie: Lek A');
-    expect(result[1]?.body).toBe('Nadal bez zapisu w aplikacji: 1 tabletka, godz. 20:00.');
+    expect(result[1]?.title).toBe(result[0]?.title);
+    expect(result[1]?.body).toBe(result[0]?.body);
   });
 
   it('does not repeat when repeating is off', () => {

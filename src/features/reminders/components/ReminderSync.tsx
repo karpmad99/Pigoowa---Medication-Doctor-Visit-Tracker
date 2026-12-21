@@ -6,6 +6,9 @@ import { useReminderServices, useReminderSettings } from '../context';
 import { recordDoseTaken } from '../takeDoseFromReminder';
 import { syncReminders } from '../syncReminders';
 
+/** The second button under a dose notification always puts the reminder off by this much. */
+const LONG_SNOOZE_MINUTES = 30;
+
 /** Waits for a burst of changes (a form saves several records) to settle before the plan is renewed. */
 const SETTLE_MS = 400;
 
@@ -78,12 +81,13 @@ export function ReminderSync() {
       const silence = () => {
         if (slotKey !== null) void scheduler.cancelSlot(slotKey).catch(() => undefined);
       };
-      if (action === 'snooze' && slotKey !== null) {
+      if ((action === 'snooze' || action === 'snooze30') && slotKey !== null) {
+        const minutes = action === 'snooze30' ? LONG_SNOOZE_MINUTES : settings.snoozeMinutes;
         // The series starts again later; what is pending now is dropped and the renewed plan puts it back.
         silence();
         snoozed.set(
           slotKey,
-          timestampFromMs(timestampToMs(services.clock.now()) + settings.snoozeMinutes * 60_000),
+          timestampFromMs(timestampToMs(services.clock.now()) + minutes * 60_000),
         );
         return;
       }

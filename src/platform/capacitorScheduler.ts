@@ -62,9 +62,13 @@ interface NotificationExtra {
 const DOSE_ACTION_TYPE = 'pigoowa-dose';
 const TAKEN_ACTION = 'taken';
 const SNOOZE_ACTION = 'snooze';
+const SNOOZE_30_ACTION = 'snooze30';
 
 function toReminderAction(actionId: unknown): ReminderAction {
-  return actionId === TAKEN_ACTION ? 'taken' : actionId === SNOOZE_ACTION ? 'snooze' : 'open';
+  if (actionId === TAKEN_ACTION) return 'taken';
+  if (actionId === SNOOZE_ACTION) return 'snooze';
+  if (actionId === SNOOZE_30_ACTION) return 'snooze30';
+  return 'open';
 }
 
 function readDose(value: unknown): PlannedReminder['dose'] {
@@ -96,6 +100,7 @@ async function registerActions(): Promise<void> {
         actions: [
           { id: TAKEN_ACTION, title: 'Przyjęto' },
           { id: SNOOZE_ACTION, title: 'Drzemka' },
+          { id: SNOOZE_30_ACTION, title: 'Za 30 min' },
         ],
       },
     ],

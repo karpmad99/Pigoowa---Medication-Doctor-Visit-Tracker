@@ -147,11 +147,9 @@ function planDoseReminders(input: PlanInput): PlannedReminder[] {
             key: `${slotKey}#${String(repeat)}`,
             kind: 'dose',
             at,
-            title:
-              repeat === 0
-                ? `Czas na lek: ${dose.medicationName}`
-                : `Przypomnienie: ${dose.medicationName}`,
-            body: doseBody(dose, repeat > 0),
+            // A repeat reads exactly like the first reminder.
+            title: `Czas na lek: ${dose.medicationName}`,
+            body: doseBody(dose),
             route: '/doses',
             slotKey,
             dose: { medicationId: dose.medicationId, date, time: slot.time },
@@ -178,9 +176,8 @@ function groupByTime(doses: readonly ScheduledDose[]): DoseSlot[] {
   return slots;
 }
 
-function doseBody(dose: ScheduledDose, repeated: boolean): string {
-  const text = `${formatAmount(dose.doseAmount, dose.doseUnit)}, godz. ${dose.time}`;
-  return repeated ? `Nadal bez zapisu w aplikacji: ${text}.` : `${text}.`;
+function doseBody(dose: ScheduledDose): string {
+  return `${formatAmount(dose.doseAmount, dose.doseUnit)}, godz. ${dose.time}.`;
 }
 
 // ---- visits -----------------------------------------------------------------------------------------------

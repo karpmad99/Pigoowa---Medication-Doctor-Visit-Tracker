@@ -274,7 +274,7 @@ export function RemindersPage() {
             />
             <FormField
               label="Drzemka: przypomnij ponownie za"
-              hint="Bez odpowiedzi powiadomienie wraca co 10 minut, aż użyjesz „Przyjęto” albo „Drzemka”."
+              hint="Bez odpowiedzi powiadomienie wraca co 10 minut. Przycisk „Drzemka” odkłada je o ten czas, a „Za 30 min” zawsze o pół godziny."
             >
               {(control) => (
                 <Select

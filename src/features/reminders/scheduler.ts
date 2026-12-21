@@ -9,7 +9,7 @@ export interface AlarmVolume {
 }
 
 /** What the person did with a notification: tapped it, or used one of its buttons. */
-export type ReminderAction = 'open' | 'taken' | 'snooze';
+export type ReminderAction = 'open' | 'taken' | 'snooze' | 'snooze30';
 
 export interface OpenedReminder {
   route: string;

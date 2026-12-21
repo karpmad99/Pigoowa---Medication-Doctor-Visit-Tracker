@@ -172,6 +172,30 @@ describe('ReminderSync', () => {
     });
   });
 
+  it('"Za 30 min" always puts the series off by half an hour, whatever the "Drzemka" setting is', async () => {
+    const { scheduler, reminders } = await renderSync({ withMedication: true });
+    await waitFor(() => {
+      expect(keysOf(scheduler)).toContain('dose:2026-10-15T20:00:med-1#0');
+    });
+    act(() => {
+      reminders.settings.update({ snoozeMinutes: 10 });
+    });
+
+    act(() => {
+      scheduler.open({
+        route: '/doses',
+        slotKey: 'dose:2026-10-15T20:00:med-1',
+        action: 'snooze30',
+        dose: DOSE,
+      });
+    });
+
+    expect(reminders.snoozed.get().get('dose:2026-10-15T20:00:med-1')).toBe(
+      '2026-10-15T10:30:00.000Z',
+    );
+    expect(scheduler.cancelSlot).toHaveBeenCalledWith('dose:2026-10-15T20:00:med-1');
+  });
+
   it('opens the page of a tapped reminder and leaves its repeats going', async () => {
     const { scheduler, router } = await renderSync();
     await waitFor(() => {
