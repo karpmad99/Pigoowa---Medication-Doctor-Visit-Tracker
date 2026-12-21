@@ -47,14 +47,18 @@ public class PigoowaDevicePlugin extends Plugin {
     try {
       NotificationManager manager = getContext().getSystemService(NotificationManager.class);
       for (String old : OLD_CHANNELS) manager.deleteNotificationChannel(old);
+      // The names and descriptions come from the application, in the language it is shown in (the phone lists the
+      // channels in its settings); creating a channel again with another name renames it, the sound stays.
+      JSObject texts = call.getObject("channels", new JSObject());
+      String alarmSuffix = call.getString("alarmSuffix", "alarm");
       String[][] kinds = {
-        {"dose", "Przypomnienia o lekach", "Czas na zaplanowane dawki leków"},
-        {"appointment", "Wizyty u lekarza", "Przypomnienia o zaplanowanych wizytach"},
-        {"stock", "Zapas leków", "Ostrzeżenia, że lek się kończy"},
+        {"dose", text(texts, "dose", "name"), text(texts, "dose", "description")},
+        {"appointment", text(texts, "appointment", "name"), text(texts, "appointment", "description")},
+        {"stock", text(texts, "stock", "name"), text(texts, "stock", "description")},
       };
       for (String[] kind : kinds) {
-        manager.createNotificationChannel(channel(kind, "alarm"));
-        manager.createNotificationChannel(channel(kind, "normal"));
+        manager.createNotificationChannel(channel(kind, "alarm", alarmSuffix));
+        manager.createNotificationChannel(channel(kind, "normal", alarmSuffix));
       }
       call.resolve();
     } catch (Exception error) {
@@ -62,12 +66,18 @@ public class PigoowaDevicePlugin extends Plugin {
     }
   }
 
-  private NotificationChannel channel(String[] kind, String sound) {
+  private static String text(JSObject texts, String kind, String field) {
+    JSObject entry = texts.getJSObject(kind);
+    String value = entry == null ? null : entry.getString(field);
+    return value == null ? kind : value;
+  }
+
+  private NotificationChannel channel(String[] kind, String sound, String alarmSuffix) {
     boolean alarm = sound.equals("alarm");
     NotificationChannel channel =
         new NotificationChannel(
             "pigoowa." + kind[0] + "." + sound,
-            alarm ? kind[1] + " (alarm)" : kind[1],
+            alarm ? kind[1] + " (" + alarmSuffix + ")" : kind[1],
             NotificationManager.IMPORTANCE_HIGH);
     channel.setDescription(kind[2]);
     channel.setLockscreenVisibility((int) VISIBILITY_PRIVATE);

@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import type { DoseFeedback } from '../hooks/useDoseActions';
+import { t } from '@/i18n/translate';
 
 /**
  * The outcome of the last dose action: a success in a polite live region (announced, and
@@ -27,7 +28,7 @@ export function DoseFeedbackMessage({
               className="-my-1 text-success-800"
               onClick={onDismiss}
             >
-              Zamknij komunikat
+              {t('Zamknij komunikat')}
             </Button>
           </p>
         )}

@@ -33,6 +33,7 @@ import {
   parseLocalDate,
 } from '@/utils/date';
 import { getLocalDateInZone } from '@/utils/timeZone';
+import { t } from '@/i18n/translate';
 
 /**
  * The day view: the doses planned for one day, generated from the schedules (never stored),
@@ -40,7 +41,7 @@ import { getLocalDateInZone } from '@/utils/timeZone';
  * reload or the back button keeps it.
  */
 export function DosesPage() {
-  usePageTitle('Dawki');
+  usePageTitle(t('Dawki'));
   const { clock, timeZone } = useServices();
   const [searchParams, setSearchParams] = useSearchParams();
   const today = getLocalDateInZone(clock.now(), timeZone);
@@ -102,11 +103,13 @@ export function DosesPage() {
   return (
     <>
       <PageHeader
-        title="Dawki"
-        description="Dawki na wybrany dzień. Dawka bez zapisu nie jest uznawana ani za przyjętą, ani za pominiętą."
+        title={t('Dawki')}
+        description={t(
+          'Dawki na wybrany dzień. Dawka bez zapisu nie jest uznawana ani za przyjętą, ani za pominiętą.',
+        )}
         actions={
           <ButtonLink to="/doses/history" variant="secondary">
-            Historia przyjmowania
+            {t('Historia przyjmowania')}
           </ButtonLink>
         }
       />
@@ -116,7 +119,7 @@ export function DosesPage() {
 
         {addressDateIgnored && (
           <p className="rounded-card border border-line bg-surface p-3 text-sm text-ink-muted">
-            Data w adresie strony jest nieprawidłowa, więc pokazano dzisiejszy dzień.
+            {t('Data w adresie strony jest nieprawidłowa, więc pokazano dzisiejszy dzień.')}
           </p>
         )}
 
@@ -127,17 +130,18 @@ export function DosesPage() {
           <p className="flex items-start gap-3 rounded-card border border-line bg-surface p-4 text-ink-muted">
             <Icon name="info" className="mt-0.5" />
             <span>
-              To dzień w przyszłości. Dawek z przyszłych dni nie można zapisać; zrobisz to, gdy
-              dzień nadejdzie.
+              {t(
+                'To dzień w przyszłości. Dawek z przyszłych dni nie można zapisać; zrobisz to, gdy dzień nadejdzie.',
+              )}
             </span>
           </p>
         )}
 
-        {isLoading && <Spinner label="Wczytywanie dawek…" />}
+        {isLoading && <Spinner label={t('Wczytywanie dawek…')} />}
 
         {loadError !== undefined && (
           <ErrorState
-            title="Nie udało się wczytać dawek"
+            title={t('Nie udało się wczytać dawek')}
             message={loadError.message}
             onRetry={reloadAll}
           />
@@ -146,8 +150,10 @@ export function DosesPage() {
         {medicationList?.length === 0 && (
           <EmptyState
             icon="pill"
-            title="Nie dodano jeszcze żadnego leku"
-            description="Dodaj lek i jego godziny przyjmowania, a zaplanowane dawki pojawią się tutaj."
+            title={t('Nie dodano jeszcze żadnego leku')}
+            description={t(
+              'Dodaj lek i jego godziny przyjmowania, a zaplanowane dawki pojawią się tutaj.',
+            )}
             action={<ButtonLink to="/medications/new">Dodaj pierwszy lek</ButtonLink>}
           />
         )}
@@ -157,15 +163,18 @@ export function DosesPage() {
             {day.doses.length === 0 ? (
               <EmptyState
                 icon="calendar"
-                title="Brak zaplanowanych dawek tego dnia"
-                description="Żaden lek nie ma w tym dniu godzin przyjmowania. Mogły się skończyć albo jeszcze się nie zacząć."
+                title={t('Brak zaplanowanych dawek tego dnia')}
+                description={t(
+                  'Żaden lek nie ma w tym dniu godzin przyjmowania. Mogły się skończyć albo jeszcze się nie zacząć.',
+                )}
               />
             ) : (
-              <ModuleCard title={`Zaplanowane dawki (${String(day.doses.length)})`}>
+              <ModuleCard title={t('Zaplanowane dawki ({length})', { length: day.doses.length })}>
                 {summary !== null && (
                   <p className="text-base text-ink-muted">
-                    Przyjęte: {String(summary.taken)}. Pominięte: {String(summary.skipped)}. Bez
-                    zapisu: {String(summary.unrecorded)}.
+                    {t('Przyjęte:')} {String(summary.taken)}
+                    {t('. Pominięte:')} {String(summary.skipped)}
+                    {t('. Bez zapisu:')} {String(summary.unrecorded)}.
                   </p>
                 )}
                 <ul className="space-y-3">
@@ -188,15 +197,17 @@ export function DosesPage() {
 
             {day.outsideSchedule.length > 0 && (
               <ModuleCard
-                title={`Wpisy poza aktualnym harmonogramem (${String(day.outsideSchedule.length)})`}
+                title={t('Wpisy poza aktualnym harmonogramem ({length})', {
+                  length: day.outsideSchedule.length,
+                })}
               >
                 <p className="text-base text-ink-muted">
-                  Te zapisy dotyczą tego dnia, ale obecny harmonogram nie planuje już takich dawek.
-                  Zostają w historii bez zmian i nie można ich tu zmienić ani zapisać ponownie.
-                  Błędny zapis możesz usunąć w historii przyjmowania.
+                  {t(
+                    'Te zapisy dotyczą tego dnia, ale obecny harmonogram nie planuje już takich dawek. Zostają w historii bez zmian i nie można ich tu zmienić ani zapisać ponownie. Błędny zapis możesz usunąć w historii przyjmowania.',
+                  )}
                 </p>
                 <ButtonLink to={`/doses/history?from=${date}&to=${date}`} variant="secondary">
-                  Zobacz te zapisy w historii
+                  {t('Zobacz te zapisy w historii')}
                 </ButtonLink>
                 <ul className="space-y-3">
                   {day.outsideSchedule.map((log) => (
@@ -215,7 +226,7 @@ export function DosesPage() {
             )}
 
             {medicationsOfDay.length > 0 && logList !== undefined && (
-              <ModuleCard title="Szacunkowy zapas (stan na dziś)">
+              <ModuleCard title={t('Szacunkowy zapas (stan na dziś)')}>
                 <ul className="space-y-2">
                   {medicationsOfDay.map((medication) => (
                     <li

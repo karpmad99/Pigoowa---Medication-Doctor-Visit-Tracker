@@ -18,12 +18,14 @@ import type { Medication } from '../types';
 import { formatAmount } from '../logic/unitForms';
 import { StockExplanation } from './StockExplanation';
 import { StockSummary } from './StockSummary';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
-const statusLabels: Record<MedicationStatus, { text: string; tone: BadgeTone }> = {
-  active: { text: 'Aktywny', tone: 'success' },
-  planned: { text: 'Zaplanowany', tone: 'info' },
-  ended: { text: 'Zakończony', tone: 'neutral' },
-};
+const statusLabels: Record<MedicationStatus, { text: string; tone: BadgeTone }> = localized(() => ({
+  active: { text: t('Aktywny'), tone: 'success' },
+  planned: { text: t('Zaplanowany'), tone: 'info' },
+  ended: { text: t('Zakończony'), tone: 'neutral' },
+}));
 
 interface MedicationDetailsProps {
   medication: Medication;
@@ -79,8 +81,13 @@ export function MedicationDetails({
 
   const period =
     medication.endDate === null
-      ? `Od ${formatLocalDay(medication.startDate)}, bez daty zakończenia`
-      : `Od ${formatLocalDay(medication.startDate)}, do ${formatLocalDay(medication.endDate)}`;
+      ? t('Od {formatLocalDay}, bez daty zakończenia', {
+          formatLocalDay: formatLocalDay(medication.startDate),
+        })
+      : t('Od {formatLocalDay}, do {formatLocalDay2}', {
+          formatLocalDay: formatLocalDay(medication.startDate),
+          formatLocalDay2: formatLocalDay(medication.endDate),
+        });
   const scheduleSince =
     medication.scheduleEffectiveFrom > medication.startDate
       ? medication.scheduleEffectiveFrom
@@ -92,41 +99,54 @@ export function MedicationDetails({
 
   let thresholdText: string;
   if (threshold === null) {
-    thresholdText = `Nie ustawiono własnego progu. Ostrzegamy, gdy zapasu wystarczy na mniej niż ${String(LOW_STOCK_THRESHOLD_DAYS)} dni.`;
+    thresholdText = t(
+      'Nie ustawiono własnego progu. Ostrzegamy, gdy zapasu wystarczy na mniej niż {days} dni.',
+      { days: LOW_STOCK_THRESHOLD_DAYS },
+    );
   } else if (thresholdUnitDiffers(medication)) {
-    thresholdText = `Własny próg (${formatAmount(threshold.quantity, threshold.unit)}) jest w innej jednostce niż zapas (${counted?.unit.trim() ?? ''}), więc nie jest stosowany. Nie przeliczamy jednostek: obowiązuje reguła „mniej niż ${String(LOW_STOCK_THRESHOLD_DAYS)} dni”. Edytuj lek i wpisz próg ponownie w jednostce zapasu.`;
+    thresholdText = t(
+      'Własny próg ({threshold}) jest w innej jednostce niż zapas ({stockUnit}), więc nie jest stosowany. Nie przeliczamy jednostek: obowiązuje reguła „mniej niż {days} dni”. Edytuj lek i wpisz próg ponownie w jednostce zapasu.',
+      {
+        threshold: formatAmount(threshold.quantity, threshold.unit),
+        stockUnit: counted?.unit.trim() ?? '',
+        days: LOW_STOCK_THRESHOLD_DAYS,
+      },
+    );
   } else {
-    thresholdText = `Własny próg: ${formatAmount(threshold.quantity, threshold.unit)}. Ostrzegamy, gdy szacowany zapas jest na poziomie progu lub poniżej.`;
+    thresholdText = t(
+      'Własny próg: {threshold}. Ostrzegamy, gdy szacowany zapas jest na poziomie progu lub poniżej.',
+      { threshold: formatAmount(threshold.quantity, threshold.unit) },
+    );
   }
 
   return (
     <div className="space-y-6">
-      <ModuleCard title="Informacje">
+      <ModuleCard title={t('Informacje')}>
         <dl className="space-y-3 text-base">
-          <Row label="Status">
+          <Row label={t('Status')}>
             <Badge tone={status.tone}>{status.text}</Badge>
           </Row>
-          <Row label="Postać">
+          <Row label={t('Postać')}>
             {medication.dosageForm === undefined
-              ? 'Nie wybrano'
+              ? t('Nie wybrano')
               : dosageFormLabel(medication.dosageForm)}
           </Row>
-          <Row label="Moc (informacja)">
+          <Row label={t('Moc (informacja)')}>
             {medication.strength == null ? (
-              'Nie podano'
+              t('Nie podano')
             ) : (
               <>
                 {formatQuantity(medication.strength.value)} {medication.strength.unit}
                 <span className="mt-1 block text-ink-muted">
-                  Moc jest tylko informacją z opakowania: nie wpływa na dawkę ani na zapas.
+                  {t('Moc jest tylko informacją z opakowania: nie wpływa na dawkę ani na zapas.')}
                 </span>
               </>
             )}
           </Row>
-          <Row label="Okres">{period}</Row>
-          <Row label="Notatki">
+          <Row label={t('Okres')}>{period}</Row>
+          <Row label={t('Notatki')}>
             {medication.notes === null ? (
-              'Brak notatek'
+              t('Brak notatek')
             ) : (
               <span className="whitespace-pre-line">{medication.notes}</span>
             )}
@@ -134,9 +154,9 @@ export function MedicationDetails({
         </dl>
       </ModuleCard>
 
-      <ModuleCard title="Dawkowanie">
+      <ModuleCard title={t('Dawkowanie')}>
         {schedule.length === 0 ? (
-          <p>Brak harmonogramu.</p>
+          <p>{t('Brak harmonogramu.')}</p>
         ) : (
           <ul className="space-y-1 text-lg">
             {schedule.map((entry) => (
@@ -148,32 +168,32 @@ export function MedicationDetails({
         )}
         {scheduleSince !== null && (
           <p className="text-base text-ink-muted">
-            Obecny harmonogram obowiązuje od {formatLocalDay(scheduleSince)}.
+            {t('Obecny harmonogram obowiązuje od')} {formatLocalDay(scheduleSince)}.
           </p>
         )}
       </ModuleCard>
 
-      <ModuleCard title="Jednostki">
+      <ModuleCard title={t('Jednostki')}>
         <dl className="space-y-3 text-base">
-          <Row label="Jednostka dawki">
+          <Row label={t('Jednostka dawki')}>
             {medication.doseUnit.trim()}
             {doseOutside && (
               <>
                 {' '}
-                <Badge tone="neutral">Jednostka spoza listy</Badge>
+                <Badge tone="neutral">{t('Jednostka spoza listy')}</Badge>
               </>
             )}
           </Row>
-          <Row label="Jednostka zapasu">
+          <Row label={t('Jednostka zapasu')}>
             {counted === null ? (
-              'Nie śledzisz zapasu'
+              t('Nie śledzisz zapasu')
             ) : (
               <>
                 {counted.unit.trim()}
                 {stockOutside && (
                   <>
                     {' '}
-                    <Badge tone="neutral">Jednostka spoza listy</Badge>
+                    <Badge tone="neutral">{t('Jednostka spoza listy')}</Badge>
                   </>
                 )}
               </>
@@ -182,13 +202,14 @@ export function MedicationDetails({
         </dl>
         {(doseOutside || stockOutside) && (
           <p className="text-base text-ink-muted">
-            Jednostka spoza listy została zapisana wcześniej i nie ma jej na liście dla postaci
-            leku. Zostaje bez zmian i nie jest przeliczana.
+            {t(
+              'Jednostka spoza listy została zapisana wcześniej i nie ma jej na liście dla postaci leku. Zostaje bez zmian i nie jest przeliczana.',
+            )}
           </p>
         )}
       </ModuleCard>
 
-      <ModuleCard title="Zapas">
+      <ModuleCard title={t('Zapas')}>
         <p className="text-base">
           <StockStatement medication={medication} timeZone={timeZone} />
         </p>
@@ -197,8 +218,9 @@ export function MedicationDetails({
         </p>
         {typeof stock !== 'string' && stock.available && stock.wentBelowZero === true && (
           <p className="text-base text-warning-800">
-            Zapisane przyjęcia i straty przekraczają zapas, więc zapas mógł skończyć się wcześniej,
-            niż pokazuje szacunek.
+            {t(
+              'Zapisane przyjęcia i straty przekraczają zapas, więc zapas mógł skończyć się wcześniej, niż pokazuje szacunek.',
+            )}
           </p>
         )}
         <p
@@ -219,7 +241,7 @@ export function MedicationDetails({
                 onRefill(medication);
               }}
             >
-              Uzupełnij zapas
+              {t('Uzupełnij zapas')}
             </Button>
           )}
           {availability === 'available' && (
@@ -233,7 +255,7 @@ export function MedicationDetails({
                 );
               }}
             >
-              Zapisz stratę
+              {t('Zapisz stratę')}
             </Button>
           )}
           {availability === 'no-baseline' && (
@@ -243,40 +265,41 @@ export function MedicationDetails({
                 onStartTracking(medication);
               }}
             >
-              Zacznij śledzić zapas
+              {t('Zacznij śledzić zapas')}
             </Button>
           )}
           <ButtonLink
             to={`/medications/${encodeURIComponent(medication.id)}/edit`}
             variant="secondary"
           >
-            Edytuj zapas i próg
+            {t('Edytuj zapas i próg')}
           </ButtonLink>
         </div>
         {availability === 'ended' && (
           <p className="text-base text-ink-muted">
-            Lek jest zakończony, więc nie uzupełniamy jego zapasu.
+            {t('Lek jest zakończony, więc nie uzupełniamy jego zapasu.')}
           </p>
         )}
         {availability === 'no-baseline' && (
           <p className="text-base text-ink-muted">
-            Uzupełnienie wymaga policzonego zapasu, do którego można dodać. Zacznij go śledzić:
-            policz, ile masz, albo zacznij od nowego opakowania.
+            {t(
+              'Uzupełnienie wymaga policzonego zapasu, do którego można dodać. Zacznij go śledzić: policz, ile masz, albo zacznij od nowego opakowania.',
+            )}
           </p>
         )}
       </ModuleCard>
 
-      <ModuleCard title="Historia zdarzeń zapasu">
+      <ModuleCard title={t('Historia zdarzeń zapasu')}>
         {stockEventsFailed ? (
           <p role="alert" className="text-base font-medium text-danger-700">
-            Nie udało się wczytać historii zdarzeń zapasu. Odśwież stronę i spróbuj ponownie.
+            {t('Nie udało się wczytać historii zdarzeń zapasu. Odśwież stronę i spróbuj ponownie.')}
           </p>
         ) : (
           <>
             <p className="text-base text-ink-muted">
-              Uzupełnienia i straty zapasu, od najnowszego. Cofnięte zdarzenie zostaje na liście i
-              nie zmienia szacunku. Zdarzenia sprzed ostatniego liczenia zapasu są zachowane, ale
-              nie są wliczane.
+              {t(
+                'Uzupełnienia i straty zapasu, od najnowszego. Cofnięte zdarzenie zostaje na liście i nie zmienia szacunku. Zdarzenia sprzed ostatniego liczenia zapasu są zachowane, ale nie są wliczane.',
+              )}
             </p>
             <StockHistory
               rows={history}

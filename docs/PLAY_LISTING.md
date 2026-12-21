@@ -38,3 +38,31 @@ Pigoowa to narzędzie organizacyjne. Nie udziela porad medycznych i nie zastępu
 - Ikona 512×512 (jest w `android/app/src/main/res`, można wyeksportować z `public/`).
 - Grafika funkcji 1024×500.
 - Co najmniej 2 zrzuty ekranu telefonu: Pulpit, Dawki, Alarmy (po wczytaniu przykładowych danych).
+
+---
+
+# English listing (add it as a translation in Play Console: Grow → Store presence → Custom store listings / Translations)
+
+## Name (up to 30 characters)
+Pigoowa: pills and visits
+
+## Short description (up to 80 characters)
+Reminders for medicines and doctor's visits. Your data stays on your phone.
+
+## Full description
+Pigoowa helps you remember your medicines and doctor's visits. It is simple, with large buttons and easy-to-read text.
+
+**What it does**
+• Reminds you about every dose with a separate notification, with “Taken”, “Snooze” and “In 30 min” buttons.
+• If you do not respond, it reminds you again every 10 minutes.
+• Reminds you about a doctor's visit the evening before and an hour before.
+• Warns you when a medicine is running low.
+• Records what you took and shows the history.
+• Choose a normal notification sound or a loud alarm with its own volume.
+• Available in Polish and English: it follows your phone's language, and you can switch at the bottom of any screen.
+
+**Privacy**
+Your medicines and visits are stored only in the app on your phone. There are no accounts, no ads and no data is sent anywhere.
+
+**Important**
+Pigoowa is an organising tool. It gives no medical advice and does not replace your doctor's instructions. You set your schedules yourself.

@@ -15,6 +15,7 @@ import {
 } from '@/features/reminders/types';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { parseLocalTime } from '@/utils/date';
+import { t } from '@/i18n/translate';
 
 function Toggle({
   label,
@@ -82,7 +83,7 @@ function Radio({
  * phone for permission is done at start (ReminderPermissionPrompt); here one button asks again if it is still missing.
  */
 export function RemindersPage() {
-  usePageTitle('Alarmy i przypomnienia');
+  usePageTitle(t('Alarmy i przypomnienia'));
   const { scheduler, settings: store } = useReminderServices();
   const settings = useReminderSettings();
   const supported = scheduler.isSupported();
@@ -118,11 +119,12 @@ export function RemindersPage() {
   if (!supported) {
     return (
       <>
-        <PageHeader title="Alarmy i przypomnienia" />
-        <ModuleCard title="Dostępne w aplikacji na Androida">
+        <PageHeader title={t('Alarmy i przypomnienia')} />
+        <ModuleCard title={t('Dostępne w aplikacji na Androida')}>
           <p>
-            Przypomnienia o lekach, wizytach i kończących się zapasach działają w aplikacji Pigoowa
-            na telefonie z Androidem. Przeglądarka nie może ich pokazać, gdy strona jest zamknięta.
+            {t(
+              'Przypomnienia o lekach, wizytach i kończących się zapasach działają w aplikacji Pigoowa na telefonie z Androidem. Przeglądarka nie może ich pokazać, gdy strona jest zamknięta.',
+            )}
           </p>
         </ModuleCard>
       </>
@@ -135,19 +137,23 @@ export function RemindersPage() {
   return (
     <>
       <PageHeader
-        title="Alarmy i przypomnienia"
-        description="Telefon sam pokaże powiadomienie o każdej dawce leku i o wizycie, także gdy aplikacja jest zamknięta."
+        title={t('Alarmy i przypomnienia')}
+        description={t(
+          'Telefon sam pokaże powiadomienie o każdej dawce leku i o wizycie, także gdy aplikacja jest zamknięta.',
+        )}
       />
       <div className="space-y-6">
         {(notificationsOff || exactOff) && (
           <ModuleCard
-            title={notificationsOff ? 'Powiadomienia są wyłączone' : 'Alarmy mogą się spóźniać'}
+            title={
+              notificationsOff ? t('Powiadomienia są wyłączone') : t('Alarmy mogą się spóźniać')
+            }
           >
             <div className="space-y-3">
               <p>
                 {notificationsOff
-                  ? 'Bez zgody telefonu przypomnienia się nie pojawią.'
-                  : 'Telefon nie pozwolił jeszcze na alarmy co do minuty.'}
+                  ? t('Bez zgody telefonu przypomnienia się nie pojawią.')
+                  : t('Telefon nie pozwolił jeszcze na alarmy co do minuty.')}
               </p>
               <Button
                 onClick={() =>
@@ -156,20 +162,20 @@ export function RemindersPage() {
                       notificationsOff
                         ? scheduler.requestPermission()
                         : scheduler.openExactAlarmSettings(),
-                    'Nie udało się otworzyć ustawień telefonu.',
+                    t('Nie udało się otworzyć ustawień telefonu.'),
                   )
                 }
               >
-                {notificationsOff ? 'Włącz powiadomienia' : 'Włącz dokładne alarmy'}
+                {notificationsOff ? t('Włącz powiadomienia') : t('Włącz dokładne alarmy')}
               </Button>
             </div>
           </ModuleCard>
         )}
 
-        <ModuleCard title="Przypomnienia">
+        <ModuleCard title={t('Przypomnienia')}>
           <div className="space-y-4">
             <Toggle
-              label="Przypomnienia włączone"
+              label={t('Przypomnienia włączone')}
               checked={settings.enabled}
               onChange={(enabled) => {
                 store.update({ enabled });
@@ -177,20 +183,26 @@ export function RemindersPage() {
             />
             {(problem ?? checkError) !== null && (
               <p role="alert" className="font-medium text-danger-700">
-                {problem ?? `Telefon odpowiedział błędem: ${checkError ?? ''}`}
+                {problem ?? t('Telefon odpowiedział błędem: {error}', { error: checkError ?? '' })}
               </p>
             )}
           </div>
         </ModuleCard>
 
-        <ModuleCard title="Dźwięk">
+        <ModuleCard title={t('Dźwięk')}>
           <div className="space-y-4">
             <fieldset className="space-y-2" disabled={off}>
-              <legend className="font-semibold text-ink">Jak ma dzwonić przypomnienie</legend>
+              <legend className="font-semibold text-ink">
+                {t('Jak ma dzwonić przypomnienie')}
+              </legend>
               {(
                 [
-                  ['alarm', 'Alarm', 'Głośny, słychać go nawet przy wyciszonym telefonie.'],
-                  ['normal', 'Zwykłe powiadomienie', 'Dźwięk powiadomień z ustawień telefonu.'],
+                  ['alarm', t('Alarm'), t('Głośny, słychać go nawet przy wyciszonym telefonie.')],
+                  [
+                    'normal',
+                    t('Zwykłe powiadomienie'),
+                    t('Dźwięk powiadomień z ustawień telefonu.'),
+                  ],
                 ] satisfies [ReminderSound, string, string][]
               ).map(([value, label, hint]) => (
                 <Radio
@@ -207,7 +219,7 @@ export function RemindersPage() {
             {settings.sound === 'alarm' && volume !== null && (
               <div className="space-y-2">
                 <label htmlFor="alarm-volume" className="block font-semibold text-ink">
-                  Głośność alarmu: {String(Math.round((volume.level / volume.max) * 100))}%
+                  {t('Głośność alarmu:')} {String(Math.round((volume.level / volume.max) * 100))}%
                 </label>
                 <input
                   id="alarm-volume"
@@ -228,10 +240,10 @@ export function RemindersPage() {
                   variant="secondary"
                   disabled={off}
                   onClick={() =>
-                    void run(() => scheduler.previewAlarm(), 'Nie udało się odtworzyć dźwięku.')
+                    void run(() => scheduler.previewAlarm(), t('Nie udało się odtworzyć dźwięku.'))
                   }
                 >
-                  Posłuchaj
+                  {t('Posłuchaj')}
                 </Button>
               </div>
             )}
@@ -247,25 +259,25 @@ export function RemindersPage() {
                     }
                     await scheduler.sendTest(settings.sound);
                     setTestSent(true);
-                  }, 'Nie udało się zaplanować próbnego powiadomienia.')
+                  }, t('Nie udało się zaplanować próbnego powiadomienia.'))
                 }
               >
-                Wyślij próbne powiadomienie
+                {t('Wyślij próbne powiadomienie')}
               </Button>
               {testSent && (
                 <p role="status" className="mt-2 text-sm text-ink-muted">
-                  Za kilka sekund pojawi się powiadomienie.
+                  {t('Za kilka sekund pojawi się powiadomienie.')}
                 </p>
               )}
             </div>
           </div>
         </ModuleCard>
 
-        <ModuleCard title="Leki">
+        <ModuleCard title={t('Leki')}>
           <div className="space-y-4">
             <Toggle
-              label="Przypominaj o dawkach"
-              hint="Osobne powiadomienie dla każdego leku."
+              label={t('Przypominaj o dawkach')}
+              hint={t('Osobne powiadomienie dla każdego leku.')}
               checked={settings.doses}
               disabled={off}
               onChange={(doses) => {
@@ -273,8 +285,10 @@ export function RemindersPage() {
               }}
             />
             <FormField
-              label="Drzemka: przypomnij ponownie za"
-              hint="Bez odpowiedzi powiadomienie wraca co 10 minut. Przycisk „Drzemka” odkłada je o ten czas, a „Za 30 min” zawsze o pół godziny."
+              label={t('Drzemka: przypomnij ponownie za')}
+              hint={t(
+                'Bez odpowiedzi powiadomienie wraca co 10 minut. Przycisk „Drzemka” odkłada je o ten czas, a „Za 30 min” zawsze o pół godziny.',
+              )}
             >
               {(control) => (
                 <Select
@@ -287,7 +301,7 @@ export function RemindersPage() {
                 >
                   {SNOOZE_MINUTES_OPTIONS.map((minutes) => (
                     <option key={minutes} value={minutes}>
-                      {`${String(minutes)} min`}
+                      {t('{minutes} min', { minutes: minutes })}
                     </option>
                   ))}
                 </Select>
@@ -296,10 +310,10 @@ export function RemindersPage() {
           </div>
         </ModuleCard>
 
-        <ModuleCard title="Wizyty u lekarza">
+        <ModuleCard title={t('Wizyty u lekarza')}>
           <div className="space-y-4">
             <Toggle
-              label="Przypominaj o wizytach"
+              label={t('Przypominaj o wizytach')}
               checked={settings.appointments}
               disabled={off}
               onChange={(appointments) => {
@@ -307,7 +321,7 @@ export function RemindersPage() {
               }}
             />
             <Toggle
-              label="Wieczorem dzień przed (godz. 18:00)"
+              label={t('Wieczorem dzień przed (godz. 18:00)')}
               checked={settings.appointmentEveningBefore}
               disabled={off || !settings.appointments}
               onChange={(appointmentEveningBefore) => {
@@ -315,7 +329,7 @@ export function RemindersPage() {
               }}
             />
             <Toggle
-              label="Godzinę przed wizytą"
+              label={t('Godzinę przed wizytą')}
               checked={settings.appointmentHourBefore}
               disabled={off || !settings.appointments}
               onChange={(appointmentHourBefore) => {
@@ -325,18 +339,20 @@ export function RemindersPage() {
           </div>
         </ModuleCard>
 
-        <ModuleCard title="Zapas leków">
+        <ModuleCard title={t('Zapas leków')}>
           <div className="space-y-4">
             <Toggle
-              label="Ostrzegaj, gdy lek się kończy"
-              hint="Codziennie jedno powiadomienie, dopóki zapas jest niski. Zapas to szacunek z Twoich zapisów."
+              label={t('Ostrzegaj, gdy lek się kończy')}
+              hint={t(
+                'Codziennie jedno powiadomienie, dopóki zapas jest niski. Zapas to szacunek z Twoich zapisów.',
+              )}
               checked={settings.stock}
               disabled={off}
               onChange={(stock) => {
                 store.update({ stock });
               }}
             />
-            <FormField label="Godzina powiadomienia o zapasach">
+            <FormField label={t('Godzina powiadomienia o zapasach')}>
               {(control) => (
                 <Select
                   {...control}

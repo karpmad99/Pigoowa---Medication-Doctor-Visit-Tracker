@@ -14,6 +14,7 @@ import {
 import type { TakenDetails } from '../logic/recording';
 import { doseSlotKey } from '../logic/slots';
 import type { DoseLog, ScheduledDose } from '../types';
+import { t } from '@/i18n/translate';
 
 /** The one write in flight: which slot, and what was asked for. */
 export interface PendingDoseAction {
@@ -37,8 +38,11 @@ export type DetailsResult =
 function amountsSentence(log: DoseLog): string {
   const planned = formatAmount(log.doseAmount, log.doseUnit);
   return log.takenAmount === undefined
-    ? `Przyjęto zgodnie z planem: ${planned}.`
-    : `Przyjęto ${formatAmount(log.takenAmount, log.doseUnit)}, planowano ${planned}.`;
+    ? t('Przyjęto zgodnie z planem: {planned}.', { planned })
+    : t('Przyjęto {formatAmount}, planowano {planned}.', {
+        formatAmount: formatAmount(log.takenAmount, log.doseUnit),
+        planned,
+      });
 }
 
 /** The honest outcome of the last action. A success is only ever set after the write finished. */
@@ -50,18 +54,24 @@ function successMessage(dose: ScheduledDose, outcome: Extract<DoseActionOutcome,
   switch (outcome.change) {
     case 'created':
       return outcome.log?.status === 'skipped'
-        ? `Zapisano jako pominiętą: ${label}.`
+        ? t('Zapisano jako pominiętą: {label}.', { label })
         : outcome.log?.takenAmount === undefined
-          ? `Zapisano jako przyjętą: ${label}.`
-          : `Zapisano jako przyjętą: ${label}. ${amountsSentence(outcome.log)}`;
+          ? t('Zapisano jako przyjętą: {label}.', { label })
+          : t('Zapisano jako przyjętą: {label}. {amountsSentence}', {
+              label,
+              amountsSentence: amountsSentence(outcome.log),
+            });
     case 'updated':
-      return `Zmieniono zapis: ${label} — teraz ${outcome.log?.status === 'skipped' ? 'pominięta' : 'przyjęta'}.`;
+      return t('Zmieniono zapis: {label} — teraz {status}.', {
+        label,
+        status: outcome.log?.status === 'skipped' ? t('pominięta') : t('przyjęta'),
+      });
     case 'unchanged':
-      return `Ta dawka miała już taki zapis: ${label}. Nic nie zmieniono.`;
+      return t('Ta dawka miała już taki zapis: {label}. Nic nie zmieniono.', { label });
     case 'removed':
-      return `Cofnięto zapis: ${label}. Dawka jest znów bez zapisu.`;
+      return t('Cofnięto zapis: {label}. Dawka jest znów bez zapisu.', { label });
     case 'none':
-      return `Ta dawka nie miała zapisu: ${label}. Nic nie zmieniono.`;
+      return t('Ta dawka nie miała zapisu: {label}. Nic nie zmieniono.', { label });
   }
 }
 
@@ -107,7 +117,7 @@ export function useDoseActions({ onRefresh }: { onRefresh: () => void }) {
       if (outcome.status === 'failed') {
         setFeedback({
           kind: 'error',
-          title: 'Nie zapisano zmiany',
+          title: t('Nie zapisano zmiany'),
           message: outcome.error.message,
         });
         if (isConflictRepositoryError(outcome.error)) onRefresh();
@@ -121,7 +131,7 @@ export function useDoseActions({ onRefresh }: { onRefresh: () => void }) {
       } else {
         setFeedback({
           kind: 'error',
-          title: 'Nie zapisano zmiany',
+          title: t('Nie zapisano zmiany'),
           message: doseActionErrorMessages[result.error],
         });
         if (isStaleScreenError(result.error)) onRefresh();
@@ -163,10 +173,10 @@ export function useDoseActions({ onRefresh }: { onRefresh: () => void }) {
           kind: 'success',
           message:
             result.change === 'unchanged'
-              ? `Ta dawka miała już taki zapis: ${label}. Nic nie zmieniono.`
+              ? t('Ta dawka miała już taki zapis: {label}. Nic nie zmieniono.', { label })
               : result.change === 'created'
                 ? successMessage(dose, result)
-                : `Zapisano zmiany: ${label}. ${result.log === null ? '' : amountsSentence(result.log)}`,
+                : `${t('Zapisano zmiany: {label}.', { label })} ${result.log === null ? '' : amountsSentence(result.log)}`,
         });
         onRefresh();
         return { status: 'saved' };
@@ -174,7 +184,7 @@ export function useDoseActions({ onRefresh }: { onRefresh: () => void }) {
       if (isStaleScreenError(result.error)) {
         setFeedback({
           kind: 'error',
-          title: 'Nie zapisano zmiany',
+          title: t('Nie zapisano zmiany'),
           message: doseActionErrorMessages[result.error],
         });
         onRefresh();

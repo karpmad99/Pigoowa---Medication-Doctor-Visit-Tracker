@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useReminderServices } from './context';
 import type { ReminderPermission } from './scheduler';
+import { t } from '@/i18n/translate';
 
 /** Tells every screen that shows the phone's answer (the start-up question and the settings page) to read it again. */
 const CHANGED_EVENT = 'pigoowa:reminder-access-changed';
@@ -11,7 +12,7 @@ export const ACCESS_CHECK_TIMEOUT_MS = 4000;
 function withTimeout<T>(promise: Promise<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new Error('telefon nie odpowiedział na pytanie o uprawnienia'));
+      reject(new Error(t('telefon nie odpowiedział na pytanie o uprawnienia')));
     }, ACCESS_CHECK_TIMEOUT_MS);
     promise.then(
       (value) => {

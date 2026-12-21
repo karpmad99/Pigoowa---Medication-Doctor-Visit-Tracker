@@ -13,6 +13,8 @@ import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
 import { TimeField } from '@/components/ui/TimeField';
 import type { MedicationFormValues, ScheduleTimeFormValues } from '../logic/medicationForm';
+import { t } from '@/i18n/translate';
+import { unitName } from '../logic/unitForms';
 
 type RowFieldName<K extends keyof ScheduleTimeFormValues> = `scheduleTimes.${number}.${K}`;
 
@@ -48,13 +50,16 @@ export function ScheduleTimesEditor({ control, register, errors }: ScheduleTimes
 
   return (
     <fieldset className="space-y-4">
-      <legend className="text-base font-semibold text-ink">Godziny przyjmowania</legend>
+      <legend className="text-base font-semibold text-ink">{t('Godziny przyjmowania')}</legend>
       <p className="text-sm text-ink-muted">
         {doseUnit === ''
-          ? 'Dla każdej godziny wpisz dawkę. Najpierw podaj jednostkę dawki.'
-          : `Dla każdej godziny wpisz dawkę w jednostce: ${doseUnit}.`}{' '}
-        Godzinę wpisz (na przykład 0730 albo 7:30), wybierz jedną z podpowiedzianych albo z zegara.
-        Harmonogram ustawiasz samodzielnie. Nie zastępuje zaleceń lekarza.
+          ? t('Dla każdej godziny wpisz dawkę. Najpierw podaj jednostkę dawki.')
+          : t('Dla każdej godziny wpisz dawkę w jednostce: {doseUnit}.', {
+              doseUnit: unitName(doseUnit),
+            })}{' '}
+        {t(
+          'Godzinę wpisz (na przykład 0730 albo 7:30), wybierz jedną z podpowiedzianych albo z zegara. Harmonogram ustawiasz samodzielnie. Nie zastępuje zaleceń lekarza.',
+        )}
       </p>
 
       <ul className="space-y-3">
@@ -69,7 +74,7 @@ export function ScheduleTimesEditor({ control, register, errors }: ScheduleTimes
               <input type="hidden" {...register(rowField(index, 'scheduleTimeId'))} />
               <div className="col-span-2">
                 <FormField
-                  label={`Godzina ${number}`}
+                  label={t('Godzina {number}', { number })}
                   error={rowErrors?.timeOfDay?.message}
                   required
                 >
@@ -85,8 +90,8 @@ export function ScheduleTimesEditor({ control, register, errors }: ScheduleTimes
                           onChange={timeField.onChange}
                           onBlur={timeField.onBlur}
                           inputRef={timeField.ref}
-                          pickerLabel={`Wybierz z zegara godzinę ${number}`}
-                          quickPicksLabel={`Popularne godziny dla pozycji ${number}`}
+                          pickerLabel={t('Wybierz z zegara godzinę {number}', { number })}
+                          quickPicksLabel={t('Popularne godziny dla pozycji {number}', { number })}
                         />
                       )}
                     />
@@ -94,8 +99,12 @@ export function ScheduleTimesEditor({ control, register, errors }: ScheduleTimes
                 </FormField>
               </div>
               <FormField
-                label={`Dawka ${number}`}
-                hint={doseUnit === '' ? undefined : `Ile przyjmujesz: ${doseUnit}?`}
+                label={t('Dawka {number}', { number })}
+                hint={
+                  doseUnit === ''
+                    ? undefined
+                    : t('Ile przyjmujesz: {doseUnit}?', { doseUnit: unitName(doseUnit) })
+                }
                 error={rowErrors?.doseAmount?.message}
                 required
               >
@@ -120,7 +129,7 @@ export function ScheduleTimesEditor({ control, register, errors }: ScheduleTimes
                   }}
                 >
                   <Icon name="close" className="size-4" />
-                  Usuń godzinę {number}
+                  {t('Usuń godzinę')} {number}
                 </Button>
               </div>
             </li>
@@ -146,7 +155,7 @@ export function ScheduleTimesEditor({ control, register, errors }: ScheduleTimes
           );
         }}
       >
-        Dodaj godzinę
+        {t('Dodaj godzinę')}
       </Button>
     </fieldset>
   );

@@ -19,6 +19,7 @@ import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useServices } from '@/hooks/useServices';
 import { RepositoryError } from '@/services/errors';
+import { t } from '@/i18n/translate';
 
 function EditForm({ appointment }: { appointment: Appointment }) {
   const { clock, timeZone, repositories } = useServices();
@@ -44,8 +45,12 @@ function EditForm({ appointment }: { appointment: Appointment }) {
         phase === 'upcoming' ? '/appointments' : '/appointments?tab=past',
         flashNotice(
           changed
-            ? `Zapisano zmiany w wizycie: ${appointmentTitle(saved)}.`
-            : `Nie wprowadzono zmian w wizycie: ${appointmentTitle(saved)}.`,
+            ? t('Zapisano zmiany w wizycie: {appointmentTitle}.', {
+                appointmentTitle: appointmentTitle(saved),
+              })
+            : t('Nie wprowadzono zmian w wizycie: {appointmentTitle}.', {
+                appointmentTitle: appointmentTitle(saved),
+              }),
         ),
       );
     }
@@ -54,7 +59,7 @@ function EditForm({ appointment }: { appointment: Appointment }) {
   return (
     <AppointmentForm
       initialValues={appointmentToFormValues(appointment, timeZone)}
-      submitLabel="Zapisz zmiany"
+      submitLabel={t('Zapisz zmiany')}
       isSaving={action.isRunning}
       saveError={action.error}
       timeZone={timeZone}
@@ -66,28 +71,30 @@ function EditForm({ appointment }: { appointment: Appointment }) {
 }
 
 export function EditAppointmentPage() {
-  usePageTitle('Edytuj wizytę');
+  usePageTitle(t('Edytuj wizytę'));
   const { appointmentId = '' } = useParams();
   const appointment = useAppointment(appointmentId);
 
   return (
     <>
       <PageHeader
-        title="Edytuj wizytę"
-        description="Zmiana szczegółów nie zmienia statusu wizyty (zaplanowana, odbyta, odwołana)."
+        title={t('Edytuj wizytę')}
+        description={t(
+          'Zmiana szczegółów nie zmienia statusu wizyty (zaplanowana, odbyta, odwołana).',
+        )}
       />
-      {appointment.isLoading && <Spinner label="Wczytywanie wizyty…" />}
+      {appointment.isLoading && <Spinner label={t('Wczytywanie wizyty…')} />}
       {appointment.error?.code === 'not-found' && (
         <EmptyState
           icon="calendar"
-          title="Nie znaleziono wizyty"
-          description="Ta wizyta nie istnieje. Mogła zostać usunięta."
+          title={t('Nie znaleziono wizyty')}
+          description={t('Ta wizyta nie istnieje. Mogła zostać usunięta.')}
           action={<ButtonLink to="/appointments">Wróć do listy wizyt</ButtonLink>}
         />
       )}
       {appointment.error !== undefined && appointment.error.code !== 'not-found' && (
         <ErrorState
-          title="Nie udało się wczytać wizyty"
+          title={t('Nie udało się wczytać wizyty')}
           message={appointment.error.message}
           onRetry={appointment.reload}
         />

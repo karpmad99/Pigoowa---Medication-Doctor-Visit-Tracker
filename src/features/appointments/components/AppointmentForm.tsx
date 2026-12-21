@@ -13,6 +13,7 @@ import { TimeField } from '@/components/ui/TimeField';
 import type { RepositoryError } from '@/services/errors';
 import { isAmbiguousLocalTime, type AppointmentFormValues } from '../logic/appointmentForm';
 import { createAppointmentFormSchema } from '../schemas';
+import { t } from '@/i18n/translate';
 
 interface AppointmentFormProps {
   /** The values to start from: an empty form, or an existing appointment. */
@@ -66,28 +67,30 @@ export function AppointmentForm({
       className="space-y-8"
     >
       <p className="text-sm text-ink-muted">
-        Pola oznaczone <span aria-hidden="true">*</span>
-        <span className="sr-only">gwiazdką</span> są wymagane. Wymagane jest też wpisanie lekarza
-        lub specjalizacji (wystarczy jedno z nich).
+        {t('Pola oznaczone')} <span aria-hidden="true">*</span>
+        <span className="sr-only">{t('gwiazdką')}</span>{' '}
+        {t(
+          'są wymagane. Wymagane jest też wpisanie lekarza lub specjalizacji (wystarczy jedno z nich).',
+        )}
       </p>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField label="Lekarz" error={errors.doctorName?.message}>
+        <FormField label={t('Lekarz')} error={errors.doctorName?.message}>
           {(field) => (
             <Input
               {...field}
               autoComplete="off"
-              placeholder="na przykład dr Nowak"
+              placeholder={t('na przykład dr Nowak')}
               {...register('doctorName')}
             />
           )}
         </FormField>
-        <FormField label="Specjalizacja" error={errors.specialty?.message}>
+        <FormField label={t('Specjalizacja')} error={errors.specialty?.message}>
           {(field) => (
             <Input
               {...field}
               autoComplete="off"
-              placeholder="na przykład kardiolog"
+              placeholder={t('na przykład kardiolog')}
               {...register('specialty')}
             />
           )}
@@ -95,12 +98,14 @@ export function AppointmentForm({
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField label="Data wizyty" error={errors.date?.message} required>
+        <FormField label={t('Data wizyty')} error={errors.date?.message} required>
           {(field) => <Input {...field} type="date" {...register('date')} />}
         </FormField>
         <FormField
-          label="Godzina wizyty"
-          hint="Wpisz na przykład 1030 albo 10:30, wybierz jedną z podpowiedzianych albo z zegara."
+          label={t('Godzina wizyty')}
+          hint={t(
+            'Wpisz na przykład 1030 albo 10:30, wybierz jedną z podpowiedzianych albo z zegara.',
+          )}
           error={errors.time?.message}
           required
         >
@@ -116,8 +121,8 @@ export function AppointmentForm({
                   onChange={timeField.onChange}
                   onBlur={timeField.onBlur}
                   inputRef={timeField.ref}
-                  pickerLabel="Wybierz z zegara godzinę wizyty"
-                  quickPicksLabel="Popularne godziny wizyty"
+                  pickerLabel={t('Wybierz z zegara godzinę wizyty')}
+                  quickPicksLabel={t('Popularne godziny wizyty')}
                   quickTimes={APPOINTMENT_QUICK_TIMES}
                 />
               )}
@@ -129,33 +134,34 @@ export function AppointmentForm({
         <p className="flex gap-2 text-sm font-medium text-warning-800">
           <Icon name="alert" className="mt-0.5 size-4" />
           <span>
-            Tej nocy zegary cofają się, więc ta godzina występuje dwa razy. Zapiszemy ją jako
-            wcześniejszą z nich.
+            {t(
+              'Tej nocy zegary cofają się, więc ta godzina występuje dwa razy. Zapiszemy ją jako wcześniejszą z nich.',
+            )}
           </span>
         </p>
       )}
 
       <div className="space-y-5">
-        <FormField label="Miejsce" hint="Opcjonalnie." error={errors.location?.message}>
+        <FormField label={t('Miejsce')} hint={t('Opcjonalnie.')} error={errors.location?.message}>
           {(field) => <Input {...field} autoComplete="off" {...register('location')} />}
         </FormField>
         <FormField
-          label="Notatki"
-          hint="Opcjonalnie. Nie wpisuj więcej danych, niż potrzebujesz."
+          label={t('Notatki')}
+          hint={t('Opcjonalnie. Nie wpisuj więcej danych, niż potrzebujesz.')}
           error={errors.notes?.message}
         >
           {(field) => <Textarea {...field} {...register('notes')} />}
         </FormField>
       </div>
 
-      {saveError && <ErrorState title="Nie zapisano wizyty" message={saveError.message} />}
+      {saveError && <ErrorState title={t('Nie zapisano wizyty')} message={saveError.message} />}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <ButtonLink to="/appointments" variant="secondary">
-          Anuluj
+          {t('Anuluj')}
         </ButtonLink>
         <Button type="submit" isLoading={isSaving}>
-          {isSaving ? 'Zapisywanie…' : submitLabel}
+          {isSaving ? t('Zapisywanie…') : submitLabel}
         </Button>
       </div>
     </form>

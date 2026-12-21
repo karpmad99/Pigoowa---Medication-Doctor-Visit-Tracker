@@ -8,6 +8,8 @@ dlatego przypomnienia istnieją tylko tutaj (w przeglądarce strona „Alarmy”
 Nazwa pakietu zostaje `pl.pigoowa`, więc to **aktualizacja** tej samej aplikacji w Play Console, podpisana tym samym kluczem uploadu.
 Plik `public/.well-known/assetlinks.json` i droga Bubblewrap z `docs/PLAY_STORE.md` nie są już potrzebne do działania aplikacji.
 
+**Język.** Aplikacja jest po polsku i po angielsku; opis w [I18N.md](I18N.md). Powiadomienia, nazwy kanałów i przyciski też zmieniają język razem z aplikacją.
+
 ## Co robi aplikacja
 
 - **Dawki:** osobne powiadomienie dla każdego leku (nazwa i dawka w treści), z przyciskami **„Przyjęto”**, **„Drzemka”** i **„Za 30 min”**. Powtórka ma tę samą treść co pierwsze powiadomienie.

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { t } from '@/i18n/translate';
 
 /** The confirmation after a stock action, in a polite live region (the region stays when it is empty). */
 export function StockFeedback({
@@ -16,7 +17,7 @@ export function StockFeedback({
           <Icon name="check" className="mt-0.5" />
           <span className="flex-1 font-medium">{message}</span>
           <Button variant="ghost" size="sm" className="-my-1 text-success-800" onClick={onDismiss}>
-            Zamknij komunikat
+            {t('Zamknij komunikat')}
           </Button>
         </p>
       )}

@@ -7,6 +7,7 @@ import type { OutsideScheduleReason } from '../logic/history';
 import { outsideScheduleExplanation } from '../outsideScheduleText';
 import type { DoseLog } from '../types';
 import { DoseStatusBadge } from './DoseStatusBadge';
+import { t } from '@/i18n/translate';
 
 interface IntakeRecordItemProps {
   log: DoseLog;
@@ -42,34 +43,36 @@ export function IntakeRecordItem({
             {showDate && <>{formatLocalDay(log.scheduledDate)}, </>}
             <time dateTime={log.scheduledTime}>{log.scheduledTime}</time>
           </p>
-          <p className="break-words font-medium">{medication?.name ?? 'Usunięty lek'}</p>
+          <p className="break-words font-medium">{medication?.name ?? t('Usunięty lek')}</p>
           {log.status === 'taken' && log.takenAmount !== undefined ? (
             <>
-              <p className="font-medium">Przyjęto: {formatAmount(log.takenAmount, log.doseUnit)}</p>
+              <p className="font-medium">
+                {t('Przyjęto:')} {formatAmount(log.takenAmount, log.doseUnit)}
+              </p>
               <p className="text-ink-muted">
-                Planowano: {formatAmount(log.doseAmount, log.doseUnit)}
+                {t('Planowano:')} {formatAmount(log.doseAmount, log.doseUnit)}
               </p>
             </>
           ) : (
             <p className="text-ink-muted">
-              Zapisana dawka: {formatAmount(log.doseAmount, log.doseUnit)}
+              {t('Zapisana dawka:')} {formatAmount(log.doseAmount, log.doseUnit)}
             </p>
           )}
         </div>
         <DoseStatusBadge status={log.status} />
       </div>
       <p className="mt-2 text-sm text-ink-muted">
-        Zapisano {formatTimestamp(log.recordedAt, timeZone)}.
+        {t('Zapisano')} {formatTimestamp(log.recordedAt, timeZone)}.
       </p>
       {log.status === 'taken' && log.note != null && (
         <p className="mt-2 whitespace-pre-line break-words text-base">
-          <span className="font-semibold">Notatka: </span>
+          <span className="font-semibold">{t('Notatka:')} </span>
           {log.note}
         </p>
       )}
       {outsideReason !== null && (
         <div className="mt-3 space-y-1">
-          <Badge tone="info">Poza aktualnym harmonogramem</Badge>
+          <Badge tone="info">{t('Poza aktualnym harmonogramem')}</Badge>
           <p className="text-sm text-ink-muted">
             {outsideScheduleExplanation(outsideReason, medication)}
           </p>

@@ -10,6 +10,7 @@ import {
 } from '@/features/reminders/scheduler';
 import type { PlannedReminder, ReminderKind, ReminderSound } from '@/features/reminders/types';
 import { timestampToMs } from '@/utils/date';
+import { getLocale, t } from '@/i18n/translate';
 
 /**
  * The phone's own functions that Capacitor has no ready plugin for
@@ -17,7 +18,10 @@ import { timestampToMs } from '@/utils/date';
  * the alarm volume, and the application's settings screen.
  */
 interface PigoowaDevicePlugin {
-  createChannels(): Promise<void>;
+  createChannels(options: {
+    channels: Record<ReminderKind, { name: string; description: string }>;
+    alarmSuffix: string;
+  }): Promise<void>;
   getAlarmVolume(): Promise<{ level: number; max: number }>;
   setAlarmVolume(options: { level: number }): Promise<void>;
   previewAlarm(): Promise<void>;
@@ -98,19 +102,35 @@ async function registerActions(): Promise<void> {
       {
         id: DOSE_ACTION_TYPE,
         actions: [
-          { id: TAKEN_ACTION, title: 'Przyjęto' },
-          { id: SNOOZE_ACTION, title: 'Drzemka' },
-          { id: SNOOZE_30_ACTION, title: 'Za 30 min' },
+          { id: TAKEN_ACTION, title: t('Przyjęto') },
+          { id: SNOOZE_ACTION, title: t('Drzemka') },
+          { id: SNOOZE_30_ACTION, title: t('Za 30 min') },
         ],
       },
     ],
   });
 }
 
-let channelsReady: Promise<void> | null = null;
+let channelsReady: { locale: string; ready: Promise<void> } | null = null;
+/** Creates the channels and the notification buttons, in the language of the application (again after it changed). */
 function ensureChannels(): Promise<void> {
-  channelsReady ??= Promise.all([
-    device.createChannels(),
+  const locale = getLocale();
+  if (channelsReady?.locale === locale) return channelsReady.ready;
+  const ready = Promise.all([
+    device.createChannels({
+      channels: {
+        dose: {
+          name: t('Przypomnienia o lekach'),
+          description: t('Czas na zaplanowane dawki leków'),
+        },
+        appointment: {
+          name: t('Wizyty u lekarza'),
+          description: t('Przypomnienia o zaplanowanych wizytach'),
+        },
+        stock: { name: t('Zapas leków'), description: t('Ostrzeżenia, że lek się kończy') },
+      },
+      alarmSuffix: t('alarm'),
+    }),
     // Without the buttons the reminders still ring: a failure here must not take them away.
     registerActions().catch(() => undefined),
   ])
@@ -119,7 +139,8 @@ function ensureChannels(): Promise<void> {
       channelsReady = null;
       throw error;
     });
-  return channelsReady;
+  channelsReady = { locale, ready };
+  return ready;
 }
 
 function toSchema(
@@ -229,8 +250,10 @@ function createCapacitorScheduler(): ReminderScheduler {
         notifications: [
           {
             id: TEST_NOTIFICATION_ID,
-            title: 'Pigoowa: próba powiadomienia',
-            body: 'Tak będzie wyglądać przypomnienie o leku. Jeśli to widzisz i słyszysz, wszystko działa.',
+            title: t('Pigoowa: próba powiadomienia'),
+            body: t(
+              'Tak będzie wyglądać przypomnienie o leku. Jeśli to widzisz i słyszysz, wszystko działa.',
+            ),
             channelId: channelId('dose', sound),
             schedule: { at: new Date(Date.now() + TEST_DELAY_MS), allowWhileIdle: true },
             isExactNotification: await exactAlarmsAllowed(),

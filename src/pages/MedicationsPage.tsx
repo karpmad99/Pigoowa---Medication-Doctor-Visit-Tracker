@@ -32,6 +32,8 @@ import {
 } from '@/utils/date';
 import { pluralize } from '@/utils/format';
 import { getLocalDateInZone } from '@/utils/timeZone';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
 interface DeletionTarget {
   medication: Medication;
@@ -41,12 +43,16 @@ interface DeletionTarget {
   stockEventCount: number;
 }
 
-const recordsWord = { one: 'zapis', few: 'zapisy', many: 'zapisów' };
-const eventsWord = { one: 'zdarzenie', few: 'zdarzenia', many: 'zdarzeń' };
+const recordsWord = localized(() => ({ one: t('zapis'), few: t('zapisy'), many: t('zapisów') }));
+const eventsWord = localized(() => ({
+  one: t('zdarzenie'),
+  few: t('zdarzenia'),
+  many: t('zdarzeń'),
+}));
 
 /** The medications: list, and the entry points to add, edit, end and delete. */
 export function MedicationsPage() {
-  usePageTitle('Leki');
+  usePageTitle(t('Leki'));
   const { clock, timeZone, repositories } = useServices();
   const location = useLocation();
   const navigate = useNavigate();
@@ -100,18 +106,22 @@ export function MedicationsPage() {
     if (endTarget === null) return;
     const endDate = parseLocalDate(dateText);
     if (endDate === null) {
-      setEndDateError('Wybierz poprawną datę.');
+      setEndDateError(t('Wybierz poprawną datę.'));
       return;
     }
     const result = endMedication(endTarget, endDate, clock.now());
     if (!result.ok) {
-      setEndDateError('Ostatni dzień nie może być wcześniejszy niż data rozpoczęcia leku.');
+      setEndDateError(t('Ostatni dzień nie może być wcześniejszy niż data rozpoczęcia leku.'));
       return;
     }
     setEndDateError(null);
     const outcome = await action.run(() => repositories.medications.update(result.medication));
     if (outcome.status === 'success') {
-      setNotice(`Zakończono lek „${endTarget.name}”. Historia przyjmowania została zachowana.`);
+      setNotice(
+        t('Zakończono lek „{name}”. Historia przyjmowania została zachowana.', {
+          name: endTarget.name,
+        }),
+      );
       closeEndDialog();
       reloadAll();
     }
@@ -132,8 +142,11 @@ export function MedicationsPage() {
     } else if (outcome.status === 'failed') {
       // Without the count the consequences cannot be stated, so deletion is not offered.
       setProblem({
-        title: 'Nie można rozpocząć usuwania',
-        message: `Nie udało się sprawdzić historii leku „${medication.name}”. ${outcome.error.message}`,
+        title: t('Nie można rozpocząć usuwania'),
+        message: t('Nie udało się sprawdzić historii leku „{name}”. {message}', {
+          name: medication.name,
+          message: outcome.error.message,
+        }),
       });
     }
   };
@@ -149,15 +162,33 @@ export function MedicationsPage() {
     const eventsText =
       stockEventCount === 0
         ? ''
-        : ` oraz historią zapasu (${String(stockEventCount)} ${pluralize(stockEventCount, eventsWord)})`;
+        : t(' oraz historią zapasu ({stockEventCount} {pluralize})', {
+            stockEventCount: stockEventCount,
+            pluralize: pluralize(stockEventCount, eventsWord),
+          });
     const outcome = await action.run(() => repositories.medications.remove(medication.id));
     if (outcome.status === 'success') {
       setNotice(
         historyCount === 0 && stockEventCount === 0
-          ? `Usunięto lek „${medication.name}”. Nie miał zapisów w historii.`
+          ? t('Usunięto lek „{name}”. Nie miał zapisów w historii.', { name: medication.name })
           : historyCount === 0
-            ? `Usunięto lek „${medication.name}” razem z historią zapasu (${String(stockEventCount)} ${pluralize(stockEventCount, eventsWord)}). Nie miał zapisów w historii przyjmowania.`
-            : `Usunięto lek „${medication.name}” razem z historią przyjmowania (${String(historyCount)} ${pluralize(historyCount, recordsWord)})${eventsText}.`,
+            ? t(
+                'Usunięto lek „{name}” razem z historią zapasu ({stockEventCount} {pluralize}). Nie miał zapisów w historii przyjmowania.',
+                {
+                  name: medication.name,
+                  stockEventCount: stockEventCount,
+                  pluralize: pluralize(stockEventCount, eventsWord),
+                },
+              )
+            : t(
+                'Usunięto lek „{name}” razem z historią przyjmowania ({historyCount} {pluralize}){eventsText}.',
+                {
+                  name: medication.name,
+                  historyCount: historyCount,
+                  pluralize: pluralize(historyCount, recordsWord),
+                  eventsText,
+                },
+              ),
       );
       closeDeleteDialog();
       reloadAll();
@@ -227,9 +258,9 @@ export function MedicationsPage() {
   return (
     <>
       <PageHeader
-        title="Leki"
-        description="Twoje leki, godziny dawek i zapasy."
-        actions={<ButtonLink to="/medications/new">Dodaj lek</ButtonLink>}
+        title={t('Leki')}
+        description={t('Twoje leki, godziny dawek i zapasy.')}
+        actions={<ButtonLink to="/medications/new">{t('Dodaj lek')}</ButtonLink>}
       />
 
       <div role="status" aria-live="polite">
@@ -245,7 +276,7 @@ export function MedicationsPage() {
                 setNotice(null);
               }}
             >
-              Zamknij komunikat
+              {t('Zamknij komunikat')}
             </Button>
           </p>
         )}
@@ -261,11 +292,11 @@ export function MedicationsPage() {
         </div>
       )}
 
-      {medications.isLoading && <Spinner label="Wczytywanie leków…" />}
+      {medications.isLoading && <Spinner label={t('Wczytywanie leków…')} />}
 
       {medications.error !== undefined && (
         <ErrorState
-          title="Nie udało się wczytać leków"
+          title={t('Nie udało się wczytać leków')}
           message={medications.error.message}
           onRetry={reloadAll}
         />
@@ -274,16 +305,16 @@ export function MedicationsPage() {
       {medications.data?.length === 0 && (
         <EmptyState
           icon="pill"
-          title="Nie dodano jeszcze żadnego leku"
-          description="Dodaj pierwszy lek i godziny przyjmowania, aby zobaczyć tu harmonogram."
+          title={t('Nie dodano jeszcze żadnego leku')}
+          description={t('Dodaj pierwszy lek i godziny przyjmowania, aby zobaczyć tu harmonogram.')}
           action={<ButtonLink to="/medications/new">Dodaj pierwszy lek</ButtonLink>}
         />
       )}
 
       {medications.data !== undefined && medications.data.length > 0 && (
         <div className="space-y-8">
-          {renderGroup('Aktywne i zaplanowane', current)}
-          {renderGroup('Zakończone', ended)}
+          {renderGroup(t('Aktywne i zaplanowane'), current)}
+          {renderGroup(t('Zakończone'), ended)}
         </div>
       )}
 
@@ -306,10 +337,10 @@ export function MedicationsPage() {
         tone="danger"
         title={
           deleteTarget === null
-            ? 'Trwale usunąć lek?'
-            : `Trwale usunąć lek „${deleteTarget.medication.name}”?`
+            ? t('Trwale usunąć lek?')
+            : t('Trwale usunąć lek „{name}”?', { name: deleteTarget.medication.name })
         }
-        confirmLabel="Usuń trwale"
+        confirmLabel={t('Usuń trwale')}
         isConfirming={action.isRunning}
         onConfirm={() => {
           void confirmDelete();
@@ -319,7 +350,7 @@ export function MedicationsPage() {
         {deleteTarget !== null && (
           <>
             <p>
-              Zostaną trwale usunięte: lek, jego harmonogram i cała historia przyjmowania:{' '}
+              {t('Zostaną trwale usunięte: lek, jego harmonogram i cała historia przyjmowania:')}{' '}
               <strong>
                 {String(deleteTarget.historyCount)}{' '}
                 {pluralize(deleteTarget.historyCount, recordsWord)}
@@ -327,27 +358,28 @@ export function MedicationsPage() {
               {deleteTarget.stockEventCount > 0 && (
                 <>
                   {' '}
-                  oraz historia zapasu:{' '}
+                  {t('oraz historia zapasu:')}{' '}
                   <strong>
                     {String(deleteTarget.stockEventCount)}{' '}
                     {pluralize(deleteTarget.stockEventCount, eventsWord)}
                   </strong>
                 </>
               )}
-              . Tej operacji nie można cofnąć.
+              {t('. Tej operacji nie można cofnąć.')}
             </p>
             <p>
-              Jeśli chcesz tylko przestać go przyjmować, zakończ lek. Zniknie z harmonogramu, a
-              historia zostanie zachowana.
+              {t(
+                'Jeśli chcesz tylko przestać go przyjmować, zakończ lek. Zniknie z harmonogramu, a historia zostanie zachowana.',
+              )}
             </p>
             <Button variant="secondary" onClick={endInstead}>
-              Zakończ lek zamiast usuwać
+              {t('Zakończ lek zamiast usuwać')}
             </Button>
             {action.error && (
               <p role="alert" className="text-sm font-medium text-danger-700">
                 {action.error.message}
                 {isRollbackFailure(action.error) &&
-                  ' Dane mogą być niespójne: odśwież stronę i sprawdź listę leków.'}
+                  t(' Dane mogą być niespójne: odśwież stronę i sprawdź listę leków.')}
               </p>
             )}
           </>

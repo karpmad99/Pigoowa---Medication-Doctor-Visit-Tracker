@@ -9,6 +9,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useServices } from '@/hooks/useServices';
 import { EARLIEST_LOCAL_DATE, LATEST_LOCAL_DATE } from '@/utils/date';
 import { getLocalDateInZone } from '@/utils/timeZone';
+import { t } from '@/i18n/translate';
 
 /**
  * The start screen: today's doses, the next appointments and the stock summary. Each panel has
@@ -33,8 +34,8 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="Pulpit"
-        description="Dzisiejsze dawki, najbliższe wizyty i zapasy leków."
+        title={t('Pulpit')}
+        description={t('Dzisiejsze dawki, najbliższe wizyty i zapasy leków.')}
       />
       <div className="space-y-10">
         <TodayDosesPanel

@@ -19,6 +19,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useServices } from '@/hooks/useServices';
 import { RepositoryError } from '@/services/errors';
 import { getLocalDateInZone } from '@/utils/timeZone';
+import { t } from '@/i18n/translate';
 
 function EditForm({ medication }: { medication: Medication }) {
   const { clock, timeZone, createId, repositories } = useServices();
@@ -42,14 +43,17 @@ function EditForm({ medication }: { medication: Medication }) {
       return repositories.medications.update(edited.medication);
     });
     if (outcome.status === 'success') {
-      void navigate('/medications', flashNotice(`Zapisano zmiany w leku „${outcome.value.name}”.`));
+      void navigate(
+        '/medications',
+        flashNotice(t('Zapisano zmiany w leku „{name}”.', { name: outcome.value.name })),
+      );
     }
   };
 
   return (
     <MedicationForm
       initialValues={medicationToFormValues(medication)}
-      submitLabel="Zapisz zmiany"
+      submitLabel={t('Zapisz zmiany')}
       isSaving={action.isRunning}
       saveError={action.error}
       storedDoseUnit={medication.doseUnit}
@@ -62,28 +66,30 @@ function EditForm({ medication }: { medication: Medication }) {
 }
 
 export function EditMedicationPage() {
-  usePageTitle('Edytuj lek');
+  usePageTitle(t('Edytuj lek'));
   const { medicationId = '' } = useParams();
   const medication = useMedication(medicationId);
 
   return (
     <>
       <PageHeader
-        title="Edytuj lek"
-        description="Zmiana nazwy, notatek lub zapasu nie zmienia harmonogramu. Historia przyjmowania pozostaje bez zmian."
+        title={t('Edytuj lek')}
+        description={t(
+          'Zmiana nazwy, notatek lub zapasu nie zmienia harmonogramu. Historia przyjmowania pozostaje bez zmian.',
+        )}
       />
-      {medication.isLoading && <Spinner label="Wczytywanie leku…" />}
+      {medication.isLoading && <Spinner label={t('Wczytywanie leku…')} />}
       {medication.error?.code === 'not-found' && (
         <EmptyState
           icon="pill"
-          title="Nie znaleziono leku"
-          description="Ten lek nie istnieje. Mógł zostać usunięty."
+          title={t('Nie znaleziono leku')}
+          description={t('Ten lek nie istnieje. Mógł zostać usunięty.')}
           action={<ButtonLink to="/medications">Wróć do listy leków</ButtonLink>}
         />
       )}
       {medication.error !== undefined && medication.error.code !== 'not-found' && (
         <ErrorState
-          title="Nie udało się wczytać leku"
+          title={t('Nie udało się wczytać leku')}
           message={medication.error.message}
           onRetry={medication.reload}
         />

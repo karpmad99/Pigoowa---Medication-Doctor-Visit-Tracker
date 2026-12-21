@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { useReminderServices, useReminderSettings } from '../context';
 import { useReminderAccess } from '../useReminderAccess';
+import { t } from '@/i18n/translate';
 
 /**
  * Asked when the application opens (Android app only): the phone's own question for notification access, then, if
@@ -39,7 +40,7 @@ export function ReminderPermissionPrompt() {
       onClose={() => {
         setDismissed(true);
       }}
-      title="Włącz przypomnienia o lekach"
+      title={t('Włącz przypomnienia o lekach')}
       footer={
         <>
           <Button
@@ -48,7 +49,7 @@ export function ReminderPermissionPrompt() {
               setDismissed(true);
             }}
           >
-            Nie teraz
+            {t('Nie teraz')}
           </Button>
           <Button
             data-autofocus
@@ -56,25 +57,27 @@ export function ReminderPermissionPrompt() {
               void act();
             }}
           >
-            {needsNotifications ? 'Włącz powiadomienia' : 'Włącz dokładne alarmy'}
+            {needsNotifications ? t('Włącz powiadomienia') : t('Włącz dokładne alarmy')}
           </Button>
         </>
       }
     >
       {needsNotifications ? (
         <p className="text-base">
-          Pigoowa przypomni Ci o lekach, wizytach u lekarza i kończących się zapasach. Do tego
-          potrzebuje Twojej zgody na powiadomienia.
+          {t(
+            'Pigoowa przypomni Ci o lekach, wizytach u lekarza i kończących się zapasach. Do tego potrzebuje Twojej zgody na powiadomienia.',
+          )}
         </p>
       ) : (
         <p className="text-base">
-          Żeby leki były przypominane co do minuty, telefon musi pozwolić aplikacji na dokładne
-          alarmy. Włącz tam przełącznik przy Pigoowa.
+          {t(
+            'Żeby leki były przypominane co do minuty, telefon musi pozwolić aplikacji na dokładne alarmy. Włącz tam przełącznik przy Pigoowa.',
+          )}
         </p>
       )}
       {(actionError ?? checkError) !== null && (
         <p role="alert" className="text-sm text-danger-700">
-          Telefon odpowiedział błędem: {actionError ?? checkError}
+          {t('Telefon odpowiedział błędem:')} {actionError ?? checkError}
         </p>
       )}
     </Dialog>

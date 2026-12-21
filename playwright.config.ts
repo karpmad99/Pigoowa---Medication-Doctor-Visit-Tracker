@@ -13,6 +13,8 @@ export default defineConfig({
   reporter: isCI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:5173',
+    // The tests read the Polish texts; without this the browser's own language (English) would be used.
+    locale: 'pl-PL',
     trace: 'retain-on-failure',
   },
   projects: [

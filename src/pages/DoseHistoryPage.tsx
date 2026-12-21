@@ -37,8 +37,10 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useServices } from '@/hooks/useServices';
 import { EARLIEST_LOCAL_DATE, LATEST_LOCAL_DATE } from '@/utils/date';
 import { formatLocalDate, formatLocalDay, pluralize } from '@/utils/format';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
-const recordsWord = { one: 'zapis', few: 'zapisy', many: 'zapisów' };
+const recordsWord = localized(() => ({ one: t('zapis'), few: t('zapisy'), many: t('zapisów') }));
 
 type FilterKey = 'from' | 'to' | 'medication' | 'status';
 
@@ -57,7 +59,7 @@ interface DeletionTarget {
  * history offers to delete exactly that record, behind a confirmation (`deleteOutsideScheduleRecord`).
  */
 export function DoseHistoryPage() {
-  usePageTitle('Historia przyjmowania');
+  usePageTitle(t('Historia przyjmowania'));
   const { timeZone, repositories } = useServices();
   const [searchParams, setSearchParams] = useSearchParams();
   const medications = useMedications();
@@ -140,12 +142,16 @@ export function DoseHistoryPage() {
     if (outcome.value.ok) {
       setProblem(null);
       setNotice(
-        `Usunięto zapis: ${medication?.name ?? 'Usunięty lek'}, ${formatLocalDay(log.scheduledDate)}, ${log.scheduledTime}.`,
+        t('Usunięto zapis: {medication}, {date}, {time}.', {
+          medication: medication?.name ?? t('Usunięty lek'),
+          date: formatLocalDay(log.scheduledDate),
+          time: log.scheduledTime,
+        }),
       );
     } else {
       setNotice(null);
       setProblem({
-        title: 'Nie usunięto zapisu',
+        title: t('Nie usunięto zapisu'),
         message: deleteRecordRefusalMessages[outcome.value.error],
       });
     }
@@ -164,11 +170,11 @@ export function DoseHistoryPage() {
   return (
     <>
       <PageHeader
-        title="Historia przyjmowania"
-        description="Dawki oznaczone jako przyjęte lub pominięte."
+        title={t('Historia przyjmowania')}
+        description={t('Dawki oznaczone jako przyjęte lub pominięte.')}
         actions={
           <ButtonLink to="/doses" variant="secondary">
-            Widok dnia
+            {t('Widok dnia')}
           </ButtonLink>
         }
       />
@@ -186,7 +192,7 @@ export function DoseHistoryPage() {
                 setNotice(null);
               }}
             >
-              Zamknij komunikat
+              {t('Zamknij komunikat')}
             </Button>
           </p>
         )}
@@ -197,11 +203,11 @@ export function DoseHistoryPage() {
         </div>
       )}
 
-      {isLoading && <Spinner label="Wczytywanie historii…" />}
+      {isLoading && <Spinner label={t('Wczytywanie historii…')} />}
 
       {loadError !== undefined && (
         <ErrorState
-          title="Nie udało się wczytać historii"
+          title={t('Nie udało się wczytać historii')}
           message={loadError.message}
           onRetry={reloadAll}
         />
@@ -215,18 +221,22 @@ export function DoseHistoryPage() {
             {logList.length === 0 ? (
               <EmptyState
                 icon="check"
-                title="Historia jest pusta"
-                description="Zapisy pojawią się tutaj, gdy oznaczysz dawkę jako przyjętą lub pominiętą."
+                title={t('Historia jest pusta')}
+                description={t(
+                  'Zapisy pojawią się tutaj, gdy oznaczysz dawkę jako przyjętą lub pominiętą.',
+                )}
                 action={<ButtonLink to="/doses">Przejdź do dawek</ButtonLink>}
               />
             ) : (
               <>
                 <fieldset className="rounded-card border border-line bg-surface p-4">
-                  <legend className="px-1 text-base font-semibold">Filtry</legend>
+                  <legend className="px-1 text-base font-semibold">{t('Filtry')}</legend>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <FormField
-                      label="Od dnia"
-                      error={reversed ? 'Data początkowa jest późniejsza niż końcowa.' : undefined}
+                      label={t('Od dnia')}
+                      error={
+                        reversed ? t('Data początkowa jest późniejsza niż końcowa.') : undefined
+                      }
                     >
                       {(control) => (
                         <Input
@@ -241,7 +251,7 @@ export function DoseHistoryPage() {
                         />
                       )}
                     </FormField>
-                    <FormField label="Do dnia">
+                    <FormField label={t('Do dnia')}>
                       {(control) => (
                         <Input
                           {...control}
@@ -255,7 +265,7 @@ export function DoseHistoryPage() {
                         />
                       )}
                     </FormField>
-                    <FormField label="Lek">
+                    <FormField label={t('Lek')}>
                       {(control) => (
                         <Select
                           {...control}
@@ -264,7 +274,7 @@ export function DoseHistoryPage() {
                             setFilter('medication', event.target.value);
                           }}
                         >
-                          <option value="">Wszystkie leki</option>
+                          <option value="">{t('Wszystkie leki')}</option>
                           {medicationList.map((medication) => (
                             <option key={medication.id} value={medication.id}>
                               {medication.name}
@@ -273,7 +283,7 @@ export function DoseHistoryPage() {
                         </Select>
                       )}
                     </FormField>
-                    <FormField label="Status">
+                    <FormField label={t('Status')}>
                       {(control) => (
                         <Select
                           {...control}
@@ -282,23 +292,23 @@ export function DoseHistoryPage() {
                             setFilter('status', event.target.value);
                           }}
                         >
-                          <option value="">Wszystkie statusy</option>
-                          <option value="taken">Przyjęte</option>
-                          <option value="skipped">Pominięte</option>
+                          <option value="">{t('Wszystkie statusy')}</option>
+                          <option value="taken">{t('Przyjęte')}</option>
+                          <option value="skipped">{t('Pominięte')}</option>
                         </Select>
                       )}
                     </FormField>
                   </div>
                   <div className="mt-4">
                     <Button variant="secondary" onClick={clearFilters}>
-                      Wyczyść filtry
+                      {t('Wyczyść filtry')}
                     </Button>
                   </div>
                 </fieldset>
 
                 {parsed.ignoredInvalid && (
                   <p className="rounded-card border border-line bg-surface p-3 text-sm text-ink-muted">
-                    Pominięto nieprawidłowe filtry z adresu strony.
+                    {t('Pominięto nieprawidłowe filtry z adresu strony.')}
                   </p>
                 )}
 
@@ -309,19 +319,26 @@ export function DoseHistoryPage() {
                   aria-live="polite"
                 >
                   {view.count === 0
-                    ? 'Brak zapisów'
-                    : `Znaleziono ${String(view.count)} ${pluralize(view.count, recordsWord)}`}
-                  {hasActiveFilters && view.count > 0 && ' dla wybranych filtrów'}
+                    ? t('Brak zapisów')
+                    : t('Znaleziono {count} {pluralize}', {
+                        count: view.count,
+                        pluralize: pluralize(view.count, recordsWord),
+                      })}
+                  {hasActiveFilters && view.count > 0 && t(' dla wybranych filtrów')}
                 </h2>
 
                 {view.count === 0 ? (
                   <EmptyState
                     icon="info"
-                    title="Brak zapisów dla wybranych filtrów"
+                    title={t('Brak zapisów dla wybranych filtrów')}
                     description={
                       reversed
-                        ? 'Data początkowa jest późniejsza niż końcowa, więc żaden zapis nie pasuje. Popraw daty albo wyczyść filtry.'
-                        : 'Żaden zapis nie pasuje do wybranych dat, leku i statusu. Zmień filtry albo wyczyść je, aby zobaczyć całą historię.'
+                        ? t(
+                            'Data początkowa jest późniejsza niż końcowa, więc żaden zapis nie pasuje. Popraw daty albo wyczyść filtry.',
+                          )
+                        : t(
+                            'Żaden zapis nie pasuje do wybranych dat, leku i statusu. Zmień filtry albo wyczyść je, aby zobaczyć całą historię.',
+                          )
                     }
                     action={
                       <Button variant="secondary" onClick={clearFilters}>
@@ -332,8 +349,9 @@ export function DoseHistoryPage() {
                 ) : (
                   <div className="space-y-6">
                     <p className="text-sm text-ink-muted">
-                      Najnowsze dni są na górze, a w ciągu dnia zapisy idą od najwcześniejszej
-                      godziny.
+                      {t(
+                        'Najnowsze dni są na górze, a w ciągu dnia zapisy idą od najwcześniejszej godziny.',
+                      )}
                     </p>
                     {view.days.map((day) => (
                       <section
@@ -350,7 +368,7 @@ export function DoseHistoryPage() {
                               (candidate) => candidate.id === log.medicationId,
                             );
                             const outsideReason = view.reasons.get(log.id) ?? null;
-                            const name = medication?.name ?? 'Usunięty lek';
+                            const name = medication?.name ?? t('Usunięty lek');
                             return (
                               <IntakeRecordItem
                                 key={log.id}
@@ -364,7 +382,14 @@ export function DoseHistoryPage() {
                                   outsideReason === null ? undefined : (
                                     <Button
                                       variant="dangerOutline"
-                                      aria-label={`Usuń zapis…: ${name}, ${formatLocalDay(log.scheduledDate)}, ${log.scheduledTime}`}
+                                      aria-label={t(
+                                        'Usuń zapis…: {name}, {formatLocalDay}, {scheduledTime}',
+                                        {
+                                          name,
+                                          formatLocalDay: formatLocalDay(log.scheduledDate),
+                                          scheduledTime: log.scheduledTime,
+                                        },
+                                      )}
                                       onClick={() => {
                                         setNotice(null);
                                         setProblem(null);
@@ -372,7 +397,7 @@ export function DoseHistoryPage() {
                                       }}
                                     >
                                       <Icon name="alert" className="size-4" />
-                                      Usuń zapis…
+                                      {t('Usuń zapis…')}
                                     </Button>
                                   )
                                 }
@@ -392,8 +417,8 @@ export function DoseHistoryPage() {
       <ConfirmDialog
         open={deleteTarget !== null}
         tone="danger"
-        title="Usunąć ten zapis z historii?"
-        confirmLabel="Usuń zapis"
+        title={t('Usunąć ten zapis z historii?')}
+        confirmLabel={t('Usuń zapis')}
         isConfirming={action.isRunning}
         onConfirm={() => {
           void confirmDelete();
@@ -404,30 +429,40 @@ export function DoseHistoryPage() {
           <>
             <p>
               <strong className="break-words text-ink">
-                {deleteTarget.medication?.name ?? 'Usunięty lek'}
+                {deleteTarget.medication?.name ?? t('Usunięty lek')}
               </strong>
               , {formatLocalDay(deleteTarget.log.scheduledDate)}, {deleteTarget.log.scheduledTime}:{' '}
               {doseStatusLabel(deleteTarget.log.status).toLowerCase()},{' '}
               {deleteTarget.log.takenAmount === undefined
                 ? formatAmount(deleteTarget.log.doseAmount, deleteTarget.log.doseUnit)
-                : `przyjęto ${formatAmount(deleteTarget.log.takenAmount, deleteTarget.log.doseUnit)}, planowano ${formatAmount(deleteTarget.log.doseAmount, deleteTarget.log.doseUnit)}`}
+                : t('przyjęto {formatAmount}, planowano {formatAmount2}', {
+                    formatAmount: formatAmount(
+                      deleteTarget.log.takenAmount,
+                      deleteTarget.log.doseUnit,
+                    ),
+                    formatAmount2: formatAmount(
+                      deleteTarget.log.doseAmount,
+                      deleteTarget.log.doseUnit,
+                    ),
+                  })}
               .
             </p>
             <p>
-              Zapis jest poza aktualnym harmonogramem.{' '}
+              {t('Zapis jest poza aktualnym harmonogramem.')}{' '}
               {outsideReasonText(deleteTarget, view?.reasons)}
             </p>
             <p>
-              Zapis zostanie <strong className="text-ink">trwale usunięty</strong> z historii. Tej
-              operacji nie można cofnąć. Harmonogram i inne zapisy pozostaną bez zmian. Jeśli zapis
-              oznaczał przyjętą dawkę, szacunkowy zapas leku może się zwiększyć.
+              {t('Zapis zostanie')} <strong className="text-ink">{t('trwale usunięty')}</strong>{' '}
+              {t(
+                'z historii. Tej operacji nie można cofnąć. Harmonogram i inne zapisy pozostaną bez zmian. Jeśli zapis oznaczał przyjętą dawkę, szacunkowy zapas leku może się zwiększyć.',
+              )}
             </p>
             {action.error !== null && (
               <p
                 role="alert"
                 className="rounded-control border border-danger-600 bg-danger-50 p-3 text-sm font-medium text-danger-700"
               >
-                Nie usunięto zapisu. {action.error.message}
+                {t('Nie usunięto zapisu.')} {action.error.message}
               </p>
             )}
           </>

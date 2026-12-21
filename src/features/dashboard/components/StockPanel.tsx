@@ -24,9 +24,11 @@ import type { LocalDate } from '@/types/primitives';
 import { cx } from '@/utils/cx';
 import { pluralize } from '@/utils/format';
 import { DashboardPanel } from './DashboardPanel';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
-const medicationsWord = { one: 'leku', few: 'leków', many: 'leków' };
-const lowStockWord = { one: 'lek', few: 'leki', many: 'leków' };
+const medicationsWord = localized(() => ({ one: t('leku'), few: t('leków'), many: t('leków') }));
+const lowStockWord = localized(() => ({ one: t('lek'), few: t('leki'), many: t('leków') }));
 
 interface StockPanelProps {
   medications: AsyncDataResult<Medication[]>;
@@ -84,18 +86,18 @@ export function StockPanel({
     ).length ?? 0;
   const manage = (
     <ButtonLink to="/medications" variant="secondary">
-      Zarządzaj lekami
+      {t('Zarządzaj lekami')}
     </ButtonLink>
   );
 
   return (
-    <DashboardPanel title="Zapasy leków">
+    <DashboardPanel title={t('Zapasy leków')}>
       <StockFeedback message={stockActions.feedback} onDismiss={stockActions.dismissFeedback} />
-      {isLoading && <Spinner label="Wczytywanie zapasów…" />}
+      {isLoading && <Spinner label={t('Wczytywanie zapasów…')} />}
 
       {loadError !== undefined && (
         <ErrorState
-          title="Nie udało się wczytać zapasów"
+          title={t('Nie udało się wczytać zapasów')}
           message={loadError.message}
           onRetry={onRetry}
         />
@@ -104,8 +106,8 @@ export function StockPanel({
       {loadError === undefined && medicationList?.length === 0 && (
         <EmptyState
           icon="pill"
-          title="Brak leków"
-          description="Dodaj lek i wpisz jego zapas, aby zobaczyć tu szacunek."
+          title={t('Brak leków')}
+          description={t('Dodaj lek i wpisz jego zapas, aby zobaczyć tu szacunek.')}
           action={<ButtonLink to="/medications/new">Dodaj pierwszy lek</ButtonLink>}
         />
       )}
@@ -115,8 +117,10 @@ export function StockPanel({
           {overview.items.length === 0 ? (
             <EmptyState
               icon="info"
-              title="Nie można jeszcze oszacować zapasu"
-              description="Żaden lek nie ma obliczalnego szacunku. Wpisz zapas w edycji leku (w tej samej jednostce co dawka), aby zobaczyć go tutaj."
+              title={t('Nie można jeszcze oszacować zapasu')}
+              description={t(
+                'Żaden lek nie ma obliczalnego szacunku. Wpisz zapas w edycji leku (w tej samej jednostce co dawka), aby zobaczyć go tutaj.',
+              )}
             />
           ) : (
             <>
@@ -124,17 +128,30 @@ export function StockPanel({
                 <p className="flex items-start gap-3 rounded-card border border-warning-800 bg-warning-50 p-4 text-lg font-semibold text-warning-800">
                   <Icon name="alert" className="mt-1" />
                   <span className="min-w-0">
-                    {`Niski zapas: ${String(lowCount)} ${pluralize(lowCount, lowStockWord)}. ${
-                      lowByThreshold === 0
-                        ? `Szacunek wystarczy na mniej niż ${String(LOW_STOCK_THRESHOLD_DAYS)} dni.`
-                        : `Dla leków z własnym progiem ostrzegamy, gdy zapas jest na poziomie progu lub poniżej, dla pozostałych, gdy wystarczy na mniej niż ${String(LOW_STOCK_THRESHOLD_DAYS)} dni.`
-                    }`}
+                    {lowByThreshold === 0
+                      ? t(
+                          'Niski zapas: {count} {medications}. Szacunek wystarczy na mniej niż {days} dni.',
+                          {
+                            count: lowCount,
+                            medications: pluralize(lowCount, lowStockWord),
+                            days: LOW_STOCK_THRESHOLD_DAYS,
+                          },
+                        )
+                      : t(
+                          'Niski zapas: {count} {medications}. Dla leków z własnym progiem ostrzegamy, gdy zapas jest na poziomie progu lub poniżej, dla pozostałych, gdy wystarczy na mniej niż {days} dni.',
+                          {
+                            count: lowCount,
+                            medications: pluralize(lowCount, lowStockWord),
+                            days: LOW_STOCK_THRESHOLD_DAYS,
+                          },
+                        )}
                   </span>
                 </p>
               )}
               <p className="text-base text-ink-muted">
-                To szacunek na podstawie wpisanego zapasu i zapisanych przyjętych dawek, a nie
-                gwarancja, że lek jest dostępny. Najpierw leki, które skończą się najszybciej.
+                {t(
+                  'To szacunek na podstawie wpisanego zapasu i zapisanych przyjętych dawek, a nie gwarancja, że lek jest dostępny. Najpierw leki, które skończą się najszybciej.',
+                )}
               </p>
               <ul className="space-y-2">
                 {overview.items.map((item) => (
@@ -166,7 +183,10 @@ export function StockPanel({
                         stockActions.openRefill(item.medication);
                       }}
                     >
-                      Uzupełnij zapas <span className="sr-only">leku {item.medication.name}</span>
+                      {t('Uzupełnij zapas')}{' '}
+                      <span className="sr-only">
+                        {t('leku')} {item.medication.name}
+                      </span>
                     </Button>
                   </li>
                 ))}
@@ -175,7 +195,13 @@ export function StockPanel({
           )}
           {overview.unavailableCount > 0 && (
             <p className="text-base text-ink-muted">
-              {`Dla ${String(overview.unavailableCount)} ${pluralize(overview.unavailableCount, medicationsWord)} nie można policzyć szacunku (brak wpisanego zapasu, różne jednostki albo brak harmonogramu); nie są tu pokazane.`}
+              {t(
+                'Dla {unavailableCount} {pluralize} nie można policzyć szacunku (brak wpisanego zapasu, różne jednostki albo brak harmonogramu); nie są tu pokazane.',
+                {
+                  unavailableCount: overview.unavailableCount,
+                  pluralize: pluralize(overview.unavailableCount, medicationsWord),
+                },
+              )}
             </p>
           )}
           <StockExplanation />

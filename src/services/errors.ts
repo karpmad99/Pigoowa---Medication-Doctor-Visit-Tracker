@@ -1,3 +1,5 @@
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 /** Why a repository operation failed. The UI decides what to do from this code. */
 export type RepositoryErrorCode =
   /** The browser storage cannot be reached (disabled, blocked, or throwing). */
@@ -35,31 +37,37 @@ export type RepositoryErrorCode =
   | 'unexpected';
 
 // User-facing text (Polish). It never contains medication names, doses or other stored values.
-const messages: Record<RepositoryErrorCode, string> = {
-  'storage-unavailable': 'Nie można uzyskać dostępu do pamięci przeglądarki.',
-  'storage-full': 'W pamięci przeglądarki brakuje miejsca. Zmiany nie zostały zapisane.',
-  'storage-write-failed':
+const messages: Record<RepositoryErrorCode, string> = localized(() => ({
+  'storage-unavailable': t('Nie można uzyskać dostępu do pamięci przeglądarki.'),
+  'storage-full': t('W pamięci przeglądarki brakuje miejsca. Zmiany nie zostały zapisane.'),
+  'storage-write-failed': t(
     'Nie udało się zapisać danych w przeglądarce. Zmiany nie zostały zapisane.',
-  'data-corrupted':
+  ),
+  'data-corrupted': t(
     'Zapisane dane są uszkodzone i nie można ich odczytać. Nic nie zostało zmienione.',
-  'unsupported-version':
+  ),
+  'unsupported-version': t(
     'Zapisane dane pochodzą z innej wersji aplikacji i nie można ich odczytać. Nic nie zostało zmienione.',
-  'not-found': 'Nie znaleziono takiego rekordu.',
-  'duplicate-id': 'Rekord o tym identyfikatorze już istnieje.',
-  'duplicate-slot': 'Dla tej dawki istnieje już inny zapis.',
-  'missing-reference': 'Rekord odwołuje się do leku, który nie istnieje.',
-  'invalid-input': 'Dane są nieprawidłowe i nie zostały zapisane.',
-  'demo-data-not-empty': 'Dane demonstracyjne można wczytać tylko do pustej pamięci.',
-  'demo-data-unavailable':
+  ),
+  'not-found': t('Nie znaleziono takiego rekordu.'),
+  'duplicate-id': t('Rekord o tym identyfikatorze już istnieje.'),
+  'duplicate-slot': t('Dla tej dawki istnieje już inny zapis.'),
+  'missing-reference': t('Rekord odwołuje się do leku, który nie istnieje.'),
+  'invalid-input': t('Dane są nieprawidłowe i nie zostały zapisane.'),
+  'demo-data-not-empty': t('Dane demonstracyjne można wczytać tylko do pustej pamięci.'),
+  'demo-data-unavailable': t(
     'Dane demonstracyjne są dostępne tylko w trybie demo. Dane konta nigdy nie są nimi zastępowane.',
-  'migration-required':
+  ),
+  'migration-required': t(
     'Zapisane dane nie zostały jeszcze zaktualizowane do nowego formatu, więc zmiany nie zostały zapisane. Odśwież stronę i spróbuj ponownie.',
-  'network-error':
+  ),
+  'network-error': t(
     'Nie można połączyć się z serwerem. Sprawdź połączenie z internetem i spróbuj ponownie. Zmiany nie zostały zapisane.',
-  'not-signed-in': 'Sesja wygasła lub nie jesteś zalogowany. Zaloguj się ponownie.',
-  'permission-denied': 'Serwer odmówił wykonania tej operacji. Zmiany nie zostały zapisane.',
-  unexpected: 'Wystąpił nieoczekiwany błąd.',
-};
+  ),
+  'not-signed-in': t('Sesja wygasła lub nie jesteś zalogowany. Zaloguj się ponownie.'),
+  'permission-denied': t('Serwer odmówił wykonania tej operacji. Zmiany nie zostały zapisane.'),
+  unexpected: t('Wystąpił nieoczekiwany błąd.'),
+}));
 
 export class RepositoryError extends Error {
   readonly code: RepositoryErrorCode;

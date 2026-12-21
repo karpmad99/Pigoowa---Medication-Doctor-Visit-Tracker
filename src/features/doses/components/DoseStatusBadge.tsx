@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Icon } from '@/components/ui/Icon';
 import { doseStatusLabel } from '../statusLabels';
 import type { DoseStatus } from '../types';
+import { t } from '@/i18n/translate';
 
 /**
  * The status of a dose as a badge. The status is always written out, and each one has its own
@@ -35,7 +36,7 @@ export function DoseStatusBadge({
   return (
     <Badge tone="neutral">
       <Icon name="clock" className="mr-1.5 size-4" />
-      {isFuture ? 'Zaplanowana' : doseStatusLabel('unrecorded')}
+      {isFuture ? t('Zaplanowana') : doseStatusLabel('unrecorded')}
     </Badge>
   );
 }

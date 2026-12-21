@@ -5,9 +5,10 @@ import type { FormControlProps } from './FormField';
 import { Icon } from './Icon';
 import { Input } from './Input';
 import { MEDICATION_QUICK_TIMES } from './quickTimes';
+import { t } from '@/i18n/translate';
 
-const FORMAT_MESSAGE = 'Wpisz godzinę w formacie GG:MM, na przykład 07:30.';
-const RANGE_MESSAGE = 'Taka godzina nie istnieje. Wpisz godzinę od 00:00 do 23:59.';
+const formatMessage = () => t('Wpisz godzinę w formacie GG:MM, na przykład 07:30.');
+const rangeMessage = () => t('Taka godzina nie istnieje. Wpisz godzinę od 00:00 do 23:59.');
 
 interface TimeFieldProps extends FormControlProps {
   name?: string;
@@ -89,9 +90,9 @@ export function TimeField({
   const formHasError = aria['aria-invalid'] === true;
   const localMessage =
     left && !formHasError && (typed.kind === 'incomplete' || typed.kind === 'unrecognised')
-      ? FORMAT_MESSAGE
+      ? formatMessage()
       : left && !formHasError && typed.kind === 'out-of-range'
-        ? RANGE_MESSAGE
+        ? rangeMessage()
         : null;
   const messageId = `${id}-time-message`;
   const describedBy = [aria['aria-describedby'], localMessage === null ? null : messageId]
@@ -138,7 +139,7 @@ export function TimeField({
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          placeholder="np. 07:30"
+          placeholder={t('np. 07:30')}
           disabled={disabled}
           aria-invalid={aria['aria-invalid'] === true || localMessage !== null ? true : undefined}
           aria-describedby={describedBy === '' ? undefined : describedBy}
@@ -165,7 +166,7 @@ export function TimeField({
             )}
           >
             <Icon name="clock" />
-            <span aria-hidden="true">Zegar</span>
+            <span aria-hidden="true">{t('Zegar')}</span>
             <input
               type="time"
               aria-label={pickerLabel}
@@ -195,7 +196,7 @@ export function TimeField({
             tabIndex={index === quickTabStop ? 0 : -1}
             disabled={disabled}
             aria-pressed={time === quick}
-            aria-label={`Ustaw ${quick}`}
+            aria-label={t('Ustaw {quick}', { quick })}
             className={cx(
               'inline-flex min-h-11 min-w-18 items-center justify-center rounded-control border px-3 text-base font-semibold tabular-nums transition-colors',
               'disabled:cursor-not-allowed disabled:opacity-60',

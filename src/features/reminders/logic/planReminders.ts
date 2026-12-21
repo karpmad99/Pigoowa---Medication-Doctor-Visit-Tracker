@@ -18,6 +18,7 @@ import { pluralize } from '@/utils/format';
 import { fromThousandths, toThousandths } from '@/utils/quantity';
 import { getLocalDateInZone, getLocalTimeInZone, localDateTimeToTimestamp } from '@/utils/timeZone';
 import type { PlannedReminder, ReminderSettings } from '../types';
+import { t } from '@/i18n/translate';
 
 /** How many days ahead the doses and the stock are planned. The plan is renewed whenever the application opens. */
 export const PLAN_DAYS = 7;
@@ -148,7 +149,7 @@ function planDoseReminders(input: PlanInput): PlannedReminder[] {
             kind: 'dose',
             at,
             // A repeat reads exactly like the first reminder.
-            title: `Czas na lek: ${dose.medicationName}`,
+            title: t('Czas na lek: {medicationName}', { medicationName: dose.medicationName }),
             body: doseBody(dose),
             route: '/doses',
             slotKey,
@@ -177,7 +178,10 @@ function groupByTime(doses: readonly ScheduledDose[]): DoseSlot[] {
 }
 
 function doseBody(dose: ScheduledDose): string {
-  return `${formatAmount(dose.doseAmount, dose.doseUnit)}, godz. ${dose.time}.`;
+  return t('{formatAmount}, godz. {time}.', {
+    formatAmount: formatAmount(dose.doseAmount, dose.doseUnit),
+    time: dose.time,
+  });
 }
 
 // ---- visits -----------------------------------------------------------------------------------------------
@@ -203,7 +207,7 @@ function planAppointmentReminders(input: PlanInput): PlannedReminder[] {
           key: `${base}:evening`,
           kind: 'appointment',
           at: converted.timestamp,
-          title: 'Jutro wizyta u lekarza',
+          title: t('Jutro wizyta u lekarza'),
           body: description,
           route: '/appointments',
           slotKey: null,
@@ -218,7 +222,7 @@ function planAppointmentReminders(input: PlanInput): PlannedReminder[] {
           key: `${base}:hour`,
           kind: 'appointment',
           at,
-          title: 'Wizyta u lekarza za godzinę',
+          title: t('Wizyta u lekarza za godzinę'),
           body: description,
           route: '/appointments',
           slotKey: null,
@@ -290,8 +294,10 @@ function planStockReminders(input: PlanInput): PlannedReminder[] {
       key: `stock:${date}`,
       kind: 'stock',
       at: converted.timestamp,
-      title: lines.length === 1 ? 'Kończy się zapas leku' : 'Kończą się zapasy leków',
-      body: `${lines.map(stockLine).join('; ')}. To szacunek, sprawdź opakowania.`,
+      title: lines.length === 1 ? t('Kończy się zapas leku') : t('Kończą się zapasy leków'),
+      body: t('{join}. To szacunek, sprawdź opakowania.', {
+        join: lines.map(stockLine).join('; '),
+      }),
       route: '/',
       slotKey: null,
       dose: null,
@@ -301,7 +307,11 @@ function planStockReminders(input: PlanInput): PlannedReminder[] {
 }
 
 function stockLine({ name, daysRemaining }: LowStockLine): string {
-  if (daysRemaining <= 0) return `${name} — zapas może być już wyczerpany`;
-  const days = pluralize(daysRemaining, { one: 'dzień', few: 'dni', many: 'dni' });
-  return `${name} — starczy na około ${String(daysRemaining)} ${days}`;
+  if (daysRemaining <= 0) return t('{name} — zapas może być już wyczerpany', { name });
+  const days = pluralize(daysRemaining, { one: t('dzień'), few: t('dni'), many: t('dni') });
+  return t('{name} — starczy na około {daysRemaining} {days}', {
+    name,
+    daysRemaining: daysRemaining,
+    days,
+  });
 }

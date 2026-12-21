@@ -1,4 +1,7 @@
+import { localized } from '@/i18n/localized';
+import { t } from '@/i18n/translate';
 import type { DosageForm } from '../types';
+import { unitName } from './unitForms';
 import { unitsMatch } from './units';
 
 // The dosage forms and the units the form offers for each (PROJECT_SPEC DEC-45 and §7.6). The
@@ -6,18 +9,18 @@ import { unitsMatch } from './units';
 // saved earlier are valid without being rewritten. Nothing here converts between units and nothing
 // here is read by a calculation: the lists only decide what a person is offered.
 
-export const DOSAGE_FORMS: readonly { value: DosageForm; label: string }[] = [
-  { value: 'tablet', label: 'Tabletki' },
-  { value: 'capsule', label: 'Kapsułki' },
-  { value: 'liquid', label: 'Płyn (syrop, roztwór)' },
-  { value: 'drops', label: 'Krople' },
-  { value: 'injection', label: 'Zastrzyki, ampułki' },
-  { value: 'sachet', label: 'Saszetki' },
-  { value: 'patch', label: 'Plastry' },
-  { value: 'suppository', label: 'Czopki' },
-  { value: 'inhaler', label: 'Inhalator' },
-  { value: 'other', label: 'Inna postać' },
-];
+export const DOSAGE_FORMS: readonly { value: DosageForm; label: string }[] = localized(() => [
+  { value: 'tablet', label: t('Tabletki') },
+  { value: 'capsule', label: t('Kapsułki') },
+  { value: 'liquid', label: t('Płyn (syrop, roztwór)') },
+  { value: 'drops', label: t('Krople') },
+  { value: 'injection', label: t('Zastrzyki, ampułki') },
+  { value: 'sachet', label: t('Saszetki') },
+  { value: 'patch', label: t('Plastry') },
+  { value: 'suppository', label: t('Czopki') },
+  { value: 'inhaler', label: t('Inhalator') },
+  { value: 'other', label: t('Inna postać') },
+]);
 
 const DOSE_UNITS: Record<DosageForm, readonly string[]> = {
   tablet: ['tabletka'],
@@ -81,7 +84,7 @@ export interface UnitChoices {
 }
 
 /** The label that marks the old unit that is not on the list. */
-export const OUTSIDE_LIST_LABEL = 'dotychczasowa, spoza listy';
+export const outsideListLabel = (): string => t('dotychczasowa, spoza listy');
 
 /**
  * The options of a unit selector.
@@ -103,11 +106,13 @@ export function unitChoices(
   if (stored !== null && storedText !== '' && !matchesListed) {
     choices.push({
       value: stored,
-      label: `${storedText} (${OUTSIDE_LIST_LABEL})`,
+      label: `${storedText} (${outsideListLabel()})`,
       outsideList: true,
     });
   }
-  for (const unit of listed) choices.push({ value: unit, label: unit, outsideList: false });
+  for (const unit of listed) {
+    choices.push({ value: unit, label: unitName(unit), outsideList: false });
+  }
 
   const exact = choices.find((choice) => choice.value === current);
   if (exact !== undefined) return { choices, selected: exact.value };

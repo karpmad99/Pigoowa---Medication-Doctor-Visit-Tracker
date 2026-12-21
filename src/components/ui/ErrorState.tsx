@@ -1,5 +1,6 @@
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { t } from '@/i18n/translate';
 
 interface ErrorStateProps {
   title?: string;
@@ -9,7 +10,7 @@ interface ErrorStateProps {
   onRetry?: () => void;
 }
 
-export function ErrorState({ title = 'Coś poszło nie tak', message, onRetry }: ErrorStateProps) {
+export function ErrorState({ title = t('Coś poszło nie tak'), message, onRetry }: ErrorStateProps) {
   return (
     <div
       role="alert"
@@ -23,7 +24,7 @@ export function ErrorState({ title = 'Coś poszło nie tak', message, onRetry }:
         </div>
         {onRetry && (
           <Button variant="secondary" size="sm" onClick={onRetry}>
-            Spróbuj ponownie
+            {t('Spróbuj ponownie')}
           </Button>
         )}
       </div>

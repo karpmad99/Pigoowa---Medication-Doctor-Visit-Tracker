@@ -1,4 +1,5 @@
 import { cx } from '@/utils/cx';
+import { t } from '@/i18n/translate';
 
 interface SpinnerProps {
   /** Announced to screen readers. */
@@ -8,7 +9,7 @@ interface SpinnerProps {
   className?: string;
 }
 
-export function Spinner({ label = 'Ładowanie…', decorative = false, className }: SpinnerProps) {
+export function Spinner({ label = t('Ładowanie…'), decorative = false, className }: SpinnerProps) {
   const ring = (
     <span
       aria-hidden="true"

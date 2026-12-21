@@ -18,9 +18,11 @@ import {
   unitChoices,
 } from '../logic/dosageForms';
 import type { MedicationFormValues } from '../logic/medicationForm';
+import { unitName } from '../logic/unitForms';
 import { unitsMatch } from '../logic/units';
 import { medicationFormSchema } from '../schemas';
 import { ScheduleTimesEditor } from './ScheduleTimesEditor';
+import { t } from '@/i18n/translate';
 
 interface MedicationFormProps {
   /** The values to start from: an empty form, or an existing medication. */
@@ -133,17 +135,19 @@ export function MedicationForm({
       className="space-y-8"
     >
       <p className="text-sm text-ink-muted">
-        Pola oznaczone <span aria-hidden="true">*</span>
-        <span className="sr-only">gwiazdką</span> są wymagane.
+        {t('Pola oznaczone')} <span aria-hidden="true">*</span>
+        <span className="sr-only">{t('gwiazdką')}</span> {t('są wymagane.')}
       </p>
 
       <div className="space-y-5">
-        <FormField label="Nazwa leku" error={errors.name?.message} required>
+        <FormField label={t('Nazwa leku')} error={errors.name?.message} required>
           {(field) => <Input {...field} autoComplete="off" {...register('name')} />}
         </FormField>
         <FormField
-          label="Postać leku"
-          hint="Opcjonalnie. Po wybraniu postaci podpowiemy jednostki z listy. Zmiana postaci nie zmienia zapisanych jednostek."
+          label={t('Postać leku')}
+          hint={t(
+            'Opcjonalnie. Po wybraniu postaci podpowiemy jednostki z listy. Zmiana postaci nie zmienia zapisanych jednostek.',
+          )}
           error={errors.dosageForm?.message}
         >
           {(field) => (
@@ -169,7 +173,7 @@ export function MedicationForm({
                     }
                   }}
                 >
-                  <option value="">Nie wybrano</option>
+                  <option value="">{t('Nie wybrano')}</option>
                   {DOSAGE_FORMS.map((entry) => (
                     <option key={entry.value} value={entry.value}>
                       {entry.label}
@@ -181,13 +185,17 @@ export function MedicationForm({
           )}
         </FormField>
         <FormField
-          label="Jednostka dawki"
+          label={t('Jednostka dawki')}
           hint={
             doseList.length === 0
-              ? 'Na przykład: tabletka lub ml. Wybierz postać leku, jeśli wolisz wybrać jednostkę z listy.'
+              ? t(
+                  'Na przykład: tabletka lub ml. Wybierz postać leku, jeśli wolisz wybrać jednostkę z listy.',
+                )
               : storedDoseUnitOutside
-                ? 'Ta jednostka jest zapisana przy leku, ale nie ma jej na liście dla wybranej postaci. Możesz ją zostawić. Gdy zapiszesz inną jednostkę, nie będzie już można do niej wrócić.'
-                : 'Wybierz jednostkę z listy dla wybranej postaci.'
+                ? t(
+                    'Ta jednostka jest zapisana przy leku, ale nie ma jej na liście dla wybranej postaci. Możesz ją zostawić. Gdy zapiszesz inną jednostkę, nie będzie już można do niej wrócić.',
+                  )
+                : t('Wybierz jednostkę z listy dla wybranej postaci.')
           }
           error={errors.doseUnit?.message}
           required
@@ -210,7 +218,9 @@ export function MedicationForm({
                       unitField.onChange(event.target.value);
                     }}
                   >
-                    {doseChoices.selected === null && <option value="">Wybierz jednostkę</option>}
+                    {doseChoices.selected === null && (
+                      <option value="">{t('Wybierz jednostkę')}</option>
+                    )}
                     {doseChoices.choices.map((choice) => (
                       <option key={choice.value} value={choice.value}>
                         {choice.label}
@@ -226,17 +236,20 @@ export function MedicationForm({
 
       <ScheduleTimesEditor control={control} register={register} errors={errors} />
 
-      <FormField label="Data rozpoczęcia" error={errors.startDate?.message} required>
+      <FormField label={t('Data rozpoczęcia')} error={errors.startDate?.message} required>
         {(field) => <Input {...field} type="date" {...register('startDate')} />}
       </FormField>
 
       <div className="space-y-3">
         <FormField
-          label="Aktualny zapas"
+          label={t('Aktualny zapas')}
           hint={
             stockUnit === ''
-              ? 'Opcjonalnie. Wpisz, ile leku masz teraz, w jednostce zapasu.'
-              : `Opcjonalnie. Wpisz, ile leku masz teraz, w jednostce: ${stockUnit}. Zostaw puste, jeśli nie chcesz śledzić zapasu.`
+              ? t('Opcjonalnie. Wpisz, ile leku masz teraz, w jednostce zapasu.')
+              : t(
+                  'Opcjonalnie. Wpisz, ile leku masz teraz, w jednostce: {stockUnit}. Zostaw puste, jeśli nie chcesz śledzić zapasu.',
+                  { stockUnit: unitName(stockUnit) },
+                )
           }
           error={errors.stockQuantity?.message}
         >
@@ -251,13 +264,15 @@ export function MedicationForm({
           )}
         </FormField>
         <FormField
-          label="Jednostka zapasu"
+          label={t('Jednostka zapasu')}
           hint={
             stockList.length === 0
-              ? 'Zostaw puste, aby liczyć w jednostce dawki.'
+              ? t('Zostaw puste, aby liczyć w jednostce dawki.')
               : storedStockUnitOutside
-                ? 'Ta jednostka zapasu jest zapisana przy leku, ale nie ma jej na liście dla wybranej postaci. Możesz ją zostawić. Gdy zapiszesz inną jednostkę, nie będzie już można do niej wrócić.'
-                : 'Domyślnie taka sama jak jednostka dawki.'
+                ? t(
+                    'Ta jednostka zapasu jest zapisana przy leku, ale nie ma jej na liście dla wybranej postaci. Możesz ją zostawić. Gdy zapiszesz inną jednostkę, nie będzie już można do niej wrócić.',
+                  )
+                : t('Domyślnie taka sama jak jednostka dawki.')
           }
           error={errors.stockUnit?.message}
         >
@@ -266,7 +281,11 @@ export function MedicationForm({
               <Input
                 {...field}
                 autoComplete="off"
-                placeholder={doseUnit === '' ? '' : `Jak jednostka dawki: ${doseUnit}`}
+                placeholder={
+                  doseUnit === ''
+                    ? ''
+                    : t('Jak jednostka dawki: {doseUnit}', { doseUnit: unitName(doseUnit) })
+                }
                 {...register('stockUnit')}
               />
             ) : (
@@ -286,8 +305,10 @@ export function MedicationForm({
                   >
                     <option value="">
                       {doseUnit === ''
-                        ? 'Taka jak jednostka dawki'
-                        : `Taka jak jednostka dawki (${doseUnit})`}
+                        ? t('Taka jak jednostka dawki')
+                        : t('Taka jak jednostka dawki ({doseUnit})', {
+                            doseUnit: unitName(doseUnit),
+                          })}
                     </option>
                     {stockChoices.choices.map((choice) => (
                       <option key={choice.value} value={choice.value}>
@@ -304,9 +325,10 @@ export function MedicationForm({
           <p role="status" className="flex gap-2 text-sm font-medium text-warning-800">
             <Icon name="alert" className="mt-0.5 size-4" />
             <span>
-              Zapas jest liczony w jednostce „{stockUnit}”, a dawka w jednostce „{doseUnit}”. Nie
-              przeliczamy jednostek, więc szacunek zapasu nie będzie dostępny. Wybierz tę samą
-              jednostkę, jeśli chcesz go widzieć.
+              {t(
+                'Zapas jest liczony w jednostce „{stockUnit}”, a dawka w jednostce „{doseUnit}”. Nie przeliczamy jednostek, więc szacunek zapasu nie będzie dostępny. Wybierz tę samą jednostkę, jeśli chcesz go widzieć.',
+                { stockUnit: unitName(stockUnit), doseUnit: unitName(doseUnit) },
+              )}
             </span>
           </p>
         )}
@@ -320,17 +342,20 @@ export function MedicationForm({
         className="rounded-card border border-line-card bg-surface p-4"
       >
         <summary className="cursor-pointer text-base font-semibold text-ink">
-          Więcej opcji (nieobowiązkowe)
+          {t('Więcej opcji (nieobowiązkowe)')}
         </summary>
         <div className="mt-4 space-y-5">
           <fieldset className="space-y-3">
-            <legend className="text-sm font-semibold text-ink">Moc leku (opcjonalnie)</legend>
+            <legend className="text-sm font-semibold text-ink">
+              {t('Moc leku (opcjonalnie)')}
+            </legend>
             <p className="text-sm text-ink-muted">
-              Na przykład 500 mg, tak jak jest napisane na opakowaniu. To tylko informacja: nie
-              zmienia dawki ani zapasu i nie jest używana w żadnych obliczeniach.
+              {t(
+                'Na przykład 500 mg, tak jak jest napisane na opakowaniu. To tylko informacja: nie zmienia dawki ani zapasu i nie jest używana w żadnych obliczeniach.',
+              )}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Moc: liczba" error={errors.strengthValue?.message}>
+              <FormField label={t('Moc: liczba')} error={errors.strengthValue?.message}>
                 {(field) => (
                   <Input
                     {...field}
@@ -341,10 +366,10 @@ export function MedicationForm({
                   />
                 )}
               </FormField>
-              <FormField label="Moc: jednostka" error={errors.strengthUnit?.message}>
+              <FormField label={t('Moc: jednostka')} error={errors.strengthUnit?.message}>
                 {(field) => (
                   <Select {...field} {...register('strengthUnit')}>
-                    <option value="">Nie podano</option>
+                    <option value="">{t('Nie podano')}</option>
                     {STRENGTH_UNITS.map((unit) => (
                       <option key={unit} value={unit}>
                         {unit}
@@ -356,16 +381,25 @@ export function MedicationForm({
             </div>
           </fieldset>
           <FormField
-            label="Data zakończenia"
-            hint="Ostatni dzień przyjmowania. Zostaw puste, jeśli lek nie ma daty zakończenia."
+            label={t('Data zakończenia')}
+            hint={t('Ostatni dzień przyjmowania. Zostaw puste, jeśli lek nie ma daty zakończenia.')}
             error={errors.endDate?.message}
           >
             {(field) => <Input {...field} type="date" {...register('endDate')} />}
           </FormField>
           <div className="space-y-3">
             <FormField
-              label="Własny próg niskiego zapasu"
-              hint={`Opcjonalnie. Ostrzeżenie „Niski zapas” pojawi się, gdy szacowany zapas będzie równy progowi lub mniejszy, w jednostce zapasu${stockUnit === '' ? '' : `: ${stockUnit}`}. Bez progu ostrzegamy, gdy zapasu wystarczy na mniej niż 7 dni.`}
+              label={t('Własny próg niskiego zapasu')}
+              hint={
+                stockUnit === ''
+                  ? t(
+                      'Opcjonalnie. Ostrzeżenie „Niski zapas” pojawi się, gdy szacowany zapas będzie równy progowi lub mniejszy, w jednostce zapasu. Bez progu ostrzegamy, gdy zapasu wystarczy na mniej niż 7 dni.',
+                    )
+                  : t(
+                      'Opcjonalnie. Ostrzeżenie „Niski zapas” pojawi się, gdy szacowany zapas będzie równy progowi lub mniejszy, w jednostce zapasu: {unit}. Bez progu ostrzegamy, gdy zapasu wystarczy na mniej niż 7 dni.',
+                      { unit: unitName(stockUnit) },
+                    )
+              }
               error={errors.lowStockThreshold?.message}
             >
               {(field) => (
@@ -388,9 +422,10 @@ export function MedicationForm({
                 <p className="flex gap-2">
                   <Icon name="alert" className="mt-0.5 size-4" />
                   <span>
-                    Próg jest zapisany w jednostce „{thresholdUnit}”, a zapas jest liczony w
-                    jednostce „{stockUnit}”. Nie przeliczamy jednostek, więc próg nie działa i
-                    obowiązuje reguła 7 dni.
+                    {t(
+                      'Próg jest zapisany w jednostce „{thresholdUnit}”, a zapas jest liczony w jednostce „{stockUnit}”. Nie przeliczamy jednostek, więc próg nie działa i obowiązuje reguła 7 dni.',
+                      { thresholdUnit: unitName(thresholdUnit), stockUnit: unitName(stockUnit) },
+                    )}
                   </span>
                 </p>
                 <Button
@@ -399,15 +434,15 @@ export function MedicationForm({
                     setValue('lowStockThresholdUnit', '');
                   }}
                 >
-                  Licz ten próg w jednostce zapasu: {stockUnit}
+                  {t('Licz ten próg w jednostce zapasu:')} {unitName(stockUnit)}
                 </Button>
               </div>
             )}
           </div>
 
           <FormField
-            label="Notatki"
-            hint="Opcjonalnie. Nie wpisuj więcej danych, niż potrzebujesz."
+            label={t('Notatki')}
+            hint={t('Opcjonalnie. Nie wpisuj więcej danych, niż potrzebujesz.')}
             error={errors.notes?.message}
           >
             {(field) => <Textarea {...field} {...register('notes')} />}
@@ -417,10 +452,12 @@ export function MedicationForm({
 
       {saveError && (
         <ErrorState
-          title="Nie zapisano leku"
+          title={t('Nie zapisano leku')}
           message={
             isRollbackFailure(saveError)
-              ? `${saveError.message} Dane mogą być niespójne: odśwież stronę i sprawdź listę leków.`
+              ? t('{message} Dane mogą być niespójne: odśwież stronę i sprawdź listę leków.', {
+                  message: saveError.message,
+                })
               : saveError.message
           }
         />
@@ -428,10 +465,10 @@ export function MedicationForm({
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <ButtonLink to="/medications" variant="secondary">
-          Anuluj
+          {t('Anuluj')}
         </ButtonLink>
         <Button type="submit" isLoading={isSaving}>
-          {isSaving ? 'Zapisywanie…' : submitLabel}
+          {isSaving ? t('Zapisywanie…') : submitLabel}
         </Button>
       </div>
     </form>

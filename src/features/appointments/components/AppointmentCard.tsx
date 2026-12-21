@@ -8,6 +8,7 @@ import { appointmentTitle } from '../logic/appointmentForm';
 import type { AppointmentPhase } from '../logic/status';
 import type { Appointment, AppointmentStatus } from '../types';
 import { AppointmentStateBadge } from './AppointmentStateBadge';
+import { t } from '@/i18n/translate';
 
 /** The write in flight: which appointment, and which status was asked for. */
 export interface PendingStatusChange {
@@ -95,13 +96,13 @@ export function AppointmentCard({
         <dl className="mt-3 space-y-1 text-sm">
           {appointment.location !== null && (
             <div>
-              <dt className="inline font-semibold">Miejsce: </dt>
+              <dt className="inline font-semibold">{t('Miejsce:')} </dt>
               <dd className="inline break-words text-ink-muted">{appointment.location}</dd>
             </div>
           )}
           {appointment.notes !== null && (
             <div>
-              <dt className="inline font-semibold">Notatki: </dt>
+              <dt className="inline font-semibold">{t('Notatki:')} </dt>
               <dd className="inline whitespace-pre-line break-words text-ink-muted">
                 {appointment.notes}
               </dd>
@@ -112,8 +113,9 @@ export function AppointmentCard({
 
       {phase === 'needs-confirmation' && (
         <p className="mt-3 text-sm text-warning-800">
-          Termin tej wizyty minął. Oznacz, czy się odbyła, czy została odwołana. Aplikacja nie
-          zmienia tego sama.
+          {t(
+            'Termin tej wizyty minął. Oznacz, czy się odbyła, czy została odwołana. Aplikacja nie zmienia tego sama.',
+          )}
         </p>
       )}
 
@@ -122,30 +124,30 @@ export function AppointmentCard({
           <>
             {statusButton(
               'completed',
-              'Oznacz jako odbytą',
+              t('Oznacz jako odbytą'),
               phase === 'needs-confirmation' ? 'primary' : 'secondary',
             )}
-            {statusButton('cancelled', 'Oznacz jako odwołaną', 'secondary')}
+            {statusButton('cancelled', t('Oznacz jako odwołaną'), 'secondary')}
           </>
         )}
-        {phase === 'past' && statusButton('scheduled', 'Przywróć jako zaplanowaną', 'secondary')}
+        {phase === 'past' && statusButton('scheduled', t('Przywróć jako zaplanowaną'), 'secondary')}
         <ButtonLink
           to={`/appointments/${encodeURIComponent(appointment.id)}/edit`}
           variant="secondary"
-          aria-label={`Edytuj wizytę: ${context}`}
+          aria-label={t('Edytuj wizytę: {context}', { context })}
         >
-          Edytuj
+          {t('Edytuj')}
         </ButtonLink>
         <Button
           variant="dangerOutline"
           disabled={isBusy}
-          aria-label={`Usuń trwale…: ${context}`}
+          aria-label={t('Usuń trwale…: {context}', { context })}
           onClick={() => {
             onDelete(appointment);
           }}
         >
           <Icon name="alert" className="size-4" />
-          Usuń trwale…
+          {t('Usuń trwale…')}
         </Button>
       </div>
     </li>
