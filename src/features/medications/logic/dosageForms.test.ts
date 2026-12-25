@@ -5,7 +5,7 @@ import {
   isOutsideList,
   isStrengthUnit,
   listedUnits,
-  OUTSIDE_LIST_LABEL,
+  outsideListLabel,
   STRENGTH_UNITS,
   unitChoices,
 } from './dosageForms';
@@ -97,7 +97,7 @@ describe('unitChoices', () => {
     const { choices, selected } = unitChoices(['dawka'], 'inhalacja', 'inhalacja');
 
     expect(choices).toEqual([
-      { value: 'inhalacja', label: `inhalacja (${OUTSIDE_LIST_LABEL})`, outsideList: true },
+      { value: 'inhalacja', label: `inhalacja (${outsideListLabel()})`, outsideList: true },
       { value: 'dawka', label: 'dawka', outsideList: false },
     ]);
     expect(selected).toBe('inhalacja');
@@ -107,7 +107,7 @@ describe('unitChoices', () => {
     const { choices } = unitChoices(['dawka'], ' Inhalacja ', ' Inhalacja ');
 
     expect(choices[0]?.value).toBe(' Inhalacja ');
-    expect(choices[0]?.label).toBe(`Inhalacja (${OUTSIDE_LIST_LABEL})`);
+    expect(choices[0]?.label).toBe(`Inhalacja (${outsideListLabel()})`);
   });
 
   it('does not offer the stored unit as outside the list when it is the listed one in other writing', () => {

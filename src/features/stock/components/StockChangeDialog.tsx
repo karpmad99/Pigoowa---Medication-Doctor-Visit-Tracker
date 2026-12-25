@@ -5,7 +5,7 @@ import { FormField } from '@/components/ui/FormField';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
-import { formatAmount } from '@/features/medications/logic/unitForms';
+import { formatAmount, unitName } from '@/features/medications/logic/unitForms';
 import type { Medication } from '@/features/medications/types';
 import { isRollbackFailure, type RepositoryError } from '@/services/errors';
 import type { Id, LocalDate, Timestamp } from '@/types/primitives';
@@ -13,6 +13,8 @@ import { parseQuantityInput, toThousandths } from '@/utils/quantity';
 import { buildRefill, buildWaste, type RefillIssue } from '../logic/refill';
 import { STOCK_EVENT_NOTE_MAX } from '../logic/limits';
 import type { StockEvent, StockEventKind } from '../types';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
 export interface StockChangeTarget {
   kind: StockEventKind;
@@ -38,33 +40,48 @@ interface StockChangeDialogProps {
 }
 
 /** What differs between the two kinds of stock change; the rest of the dialog is shared. */
-const copy = {
-  refill: {
-    title: 'Uzupełnij zapas',
-    submit: 'Uzupełnij zapas',
-    amountLabel: 'Ile dokładasz',
-    intro:
-      'Wpisz, ile dokładasz do zapasu. Zapis dostanie dzisiejszą datę i godzinę; wcześniejszych dat nie ustawiamy.',
-    amountError: 'Wpisz ilość większą od zera, na przykład 30 lub 0,5 (do 3 miejsc po przecinku).',
-    noteHint: 'Na przykład skąd pochodzi opakowanie.',
-  },
-  waste: {
-    title: 'Zapisz stratę',
-    submit: 'Zapisz stratę',
-    amountLabel: 'Ile się zmarnowało',
-    intro:
-      'Wpisz, ile leku się zmarnowało, rozlało lub zgubiło. Zmniejszymy o tyle szacowany zapas. To nie jest przyjęcie dawki: żadna dawka nie zostanie zapisana jako przyjęta ani pominięta, a harmonogram się nie zmieni. Zapis dostanie dzisiejszą datę i godzinę.',
-    amountError: 'Wpisz ilość większą od zera, na przykład 2 lub 0,5 (do 3 miejsc po przecinku).',
-    noteHint: 'Na przykład co się stało.',
-  },
-} as const;
+const copy = localized(
+  () =>
+    ({
+      refill: {
+        title: t('Uzupełnij zapas'),
+        submit: t('Uzupełnij zapas'),
+        amountLabel: t('Ile dokładasz'),
+        intro: t(
+          'Wpisz, ile dokładasz do zapasu. Zapis dostanie dzisiejszą datę i godzinę; wcześniejszych dat nie ustawiamy.',
+        ),
+        amountError: t(
+          'Wpisz ilość większą od zera, na przykład 30 lub 0,5 (do 3 miejsc po przecinku).',
+        ),
+        noteHint: t('Na przykład skąd pochodzi opakowanie.'),
+      },
+      waste: {
+        title: t('Zapisz stratę'),
+        submit: t('Zapisz stratę'),
+        amountLabel: t('Ile się zmarnowało'),
+        intro: t(
+          'Wpisz, ile leku się zmarnowało, rozlało lub zgubiło. Zmniejszymy o tyle szacowany zapas. To nie jest przyjęcie dawki: żadna dawka nie zostanie zapisana jako przyjęta ani pominięta, a harmonogram się nie zmieni. Zapis dostanie dzisiejszą datę i godzinę.',
+        ),
+        amountError: t(
+          'Wpisz ilość większą od zera, na przykład 2 lub 0,5 (do 3 miejsc po przecinku).',
+        ),
+        noteHint: t('Na przykład co się stało.'),
+      },
+    }) as const,
+);
 
-const messages = {
-  'note-too-long': `Notatka może mieć najwyżej ${String(STOCK_EVENT_NOTE_MAX)} znaków.`,
-  'no-baseline':
-    'Ten lek nie ma jeszcze policzonego zapasu, więc nie ma co zmieniać. Najpierw zacznij śledzić zapas.',
-  'medication-ended': 'Ten lek jest zakończony, więc nie zmieniamy jego zapasu.',
-} as const;
+const messages = localized(
+  () =>
+    ({
+      'note-too-long': t('Notatka może mieć najwyżej {max} znaków.', {
+        max: STOCK_EVENT_NOTE_MAX,
+      }),
+      'no-baseline': t(
+        'Ten lek nie ma jeszcze policzonego zapasu, więc nie ma co zmieniać. Najpierw zacznij śledzić zapas.',
+      ),
+      'medication-ended': t('Ten lek jest zakończony, więc nie zmieniamy jego zapasu.'),
+    }) as const,
+);
 
 function ChangeForm({
   formId,
@@ -120,7 +137,7 @@ function ChangeForm({
       <p>{text.intro}</p>
       <FormField
         label={text.amountLabel}
-        hint={`W jednostce zapasu: ${unit}. Jednostek nie przeliczamy.`}
+        hint={t('W jednostce zapasu: {unit}. Jednostek nie przeliczamy.', { unit: unitName(unit) })}
         error={issueOf('amount') === undefined ? undefined : text.amountError}
         required
       >
@@ -141,15 +158,20 @@ function ChangeForm({
         <p role="status" className="flex gap-2 text-sm font-medium text-warning-800">
           <Icon name="alert" className="mt-0.5 size-4" />
           <span>
-            Ta ilość jest większa niż szacowany zapas ({formatAmount(target.remaining, unit)}).
-            Zapiszemy ją mimo to, bo to fakt, który się wydarzył, ale zapas będzie pokazany jako
-            wyczerpany. Jeśli szacunek się rozjechał, policz zapas ponownie w edycji leku.
+            {t('Ta ilość jest większa niż szacowany zapas (')}
+            {formatAmount(target.remaining, unit)}
+            {t(
+              '). Zapiszemy ją mimo to, bo to fakt, który się wydarzył, ale zapas będzie pokazany jako wyczerpany. Jeśli szacunek się rozjechał, policz zapas ponownie w edycji leku.',
+            )}
           </span>
         </p>
       )}
       <FormField
-        label="Notatka (opcjonalnie)"
-        hint={`${text.noteHint} Nie wpisuj więcej danych, niż potrzebujesz. Do ${String(STOCK_EVENT_NOTE_MAX)} znaków.`}
+        label={t('Notatka (opcjonalnie)')}
+        hint={t('{noteHint} Nie wpisuj więcej danych, niż potrzebujesz. Do {max} znaków.', {
+          noteHint: text.noteHint,
+          max: STOCK_EVENT_NOTE_MAX,
+        })}
         error={issueOf('note') === undefined ? undefined : messages['note-too-long']}
       >
         {(control) => (
@@ -203,7 +225,7 @@ export function StockChangeDialog({
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>
-            Anuluj
+            {t('Anuluj')}
           </Button>
           <Button type="submit" form={formId} isLoading={isSaving}>
             {text.submit}
@@ -226,7 +248,7 @@ export function StockChangeDialog({
         <p role="alert" className="mt-4 text-sm font-medium text-danger-700">
           {failure.message}
           {isRollbackFailure(failure) &&
-            ' Dane mogą być niespójne: odśwież stronę i sprawdź zapas leku.'}
+            t(' Dane mogą być niespójne: odśwież stronę i sprawdź zapas leku.')}
         </p>
       )}
     </Dialog>

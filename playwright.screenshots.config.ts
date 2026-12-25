@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: './screenshots',
   retries: 0,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:5173' },
+  use: { baseURL: 'http://localhost:5173', locale: 'pl-PL' },
   projects: [
     {
       name: 'chromium',

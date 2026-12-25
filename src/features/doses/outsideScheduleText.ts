@@ -1,6 +1,7 @@
 import type { Medication } from '@/features/medications/types';
 import { formatLocalDay } from '@/utils/format';
 import type { OutsideScheduleReason } from './logic/history';
+import { t } from '@/i18n/translate';
 
 /** Why a record is outside the current schedule, in plain Polish. Only states what is certain. */
 export function outsideScheduleExplanation(
@@ -9,16 +10,18 @@ export function outsideScheduleExplanation(
 ): string {
   switch (reason) {
     case 'medication-removed':
-      return 'Ten lek został usunięty, a jego zapis pozostał.';
+      return t('Ten lek został usunięty, a jego zapis pozostał.');
     case 'before-start':
-      return 'Zapis dotyczy dnia sprzed daty rozpoczęcia leku.';
+      return t('Zapis dotyczy dnia sprzed daty rozpoczęcia leku.');
     case 'after-end':
-      return 'Zapis dotyczy dnia po zakończeniu leku.';
+      return t('Zapis dotyczy dnia po zakończeniu leku.');
     case 'before-schedule-change':
       return medication === undefined
-        ? 'Zapis pochodzi sprzed zmiany harmonogramu.'
-        : `Zapis pochodzi sprzed zmiany harmonogramu. Obecny obowiązuje od ${formatLocalDay(medication.scheduleEffectiveFrom)}.`;
+        ? t('Zapis pochodzi sprzed zmiany harmonogramu.')
+        : t('Zapis pochodzi sprzed zmiany harmonogramu. Obecny obowiązuje od {formatLocalDay}.', {
+            formatLocalDay: formatLocalDay(medication.scheduleEffectiveFrom),
+          });
     case 'time-not-in-schedule':
-      return 'Obecny harmonogram nie ma dawki o tej godzinie.';
+      return t('Obecny harmonogram nie ma dawki o tej godzinie.');
   }
 }

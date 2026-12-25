@@ -3,6 +3,7 @@ import { parseLocalDate, parseLocalTime } from '@/utils/date';
 import { getLocalDateInZone, getLocalTimeInZone, localDateTimeToTimestamp } from '@/utils/timeZone';
 import type { Appointment } from '../types';
 import type { AppointmentDraft } from './validation';
+import { t } from '@/i18n/translate';
 
 // The appointment form works with TEXT, exactly as typed: it is the Stage 2 `AppointmentDraft`.
 // The rules (required fields, limits, real dates, daylight-saving handling) live in
@@ -45,5 +46,5 @@ export function isAmbiguousLocalTime(date: string, time: string, timeZone: strin
 
 /** What to call an appointment in a list or a sentence: the doctor, else the specialty. */
 export function appointmentTitle(appointment: Appointment): string {
-  return appointment.doctorName ?? appointment.specialty ?? 'Wizyta';
+  return appointment.doctorName ?? appointment.specialty ?? t('Wizyta');
 }

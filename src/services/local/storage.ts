@@ -16,9 +16,10 @@ export interface KeyValueStorage {
  * merely touching `window.localStorage` can throw (e.g. cookies blocked); such a failure must
  * happen inside an operation where it can be reported, not while the app is starting.
  *
- * NOTE: localStorage is plain text readable by anything running on the page and by anyone with
- * access to the browser profile. It is acceptable for fictional demo data and development, not for
- * real health information.
+ * NOTE: localStorage is plain text. In the Android app it lives in the app's private folder, which other apps
+ * cannot read and which is excluded from backups (the phone's own storage encryption protects it at rest). In a
+ * browser it is readable by anything running on the page and by anyone with access to the browser profile, which is
+ * why the website only carries fictional demo data.
  */
 export function createBrowserStorage(): KeyValueStorage {
   return {

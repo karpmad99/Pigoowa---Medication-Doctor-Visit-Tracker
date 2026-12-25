@@ -18,17 +18,22 @@ import { pluralize } from '@/utils/format';
 import { fromThousandths, toThousandths } from '@/utils/quantity';
 import { getLocalDateInZone, getLocalTimeInZone, localDateTimeToTimestamp } from '@/utils/timeZone';
 import type { PlannedReminder, ReminderSettings } from '../types';
+import { t } from '@/i18n/translate';
 
 /** How many days ahead the doses and the stock are planned. The plan is renewed whenever the application opens. */
 export const PLAN_DAYS = 7;
 /** Visits are planned this far ahead (two reminders each, so the cost is small). */
 export const APPOINTMENT_PLAN_DAYS = 60;
 /** The most notifications handed to the phone (Android allows far more, but a runaway plan helps nobody). */
-export const MAX_PLANNED_REMINDERS = 200;
+export const MAX_PLANNED_REMINDERS = 400;
+/**
+ * Repeats of a dose reminder are planned only for doses due within this many hours (the plan is renewed whenever the
+ * application opens or a button of a notification is used); later doses get their first reminder only.
+ */
+export const REPEAT_PLAN_HOURS = 24;
 
 const MS_PER_MINUTE = 60_000;
 const EVENING_BEFORE = asLocalTime('18:00');
-const MAX_DOSE_LINES = 6;
 
 export interface PlanInput {
   medications: readonly Medication[];
@@ -37,8 +42,8 @@ export interface PlanInput {
   appointments: readonly Appointment[];
   stockEvents: readonly StockEvent[];
   settings: ReminderSettings;
-  /** Dose slots (`slotKey`) whose reminder the person has already opened: their repeats are not planned. */
-  acknowledgedSlots?: ReadonlySet<string>;
+  /** Dose slots put off with "Drzemka" (`slotKey`) and the moment their reminders start again. */
+  snoozedSlots?: ReadonlyMap<string, Timestamp>;
   now: Timestamp;
   timeZone: string;
 }
@@ -47,10 +52,10 @@ export interface PlanInput {
  * What the phone should be told to show, from the data and the settings. Pure: it reads no clock and no
  * storage, and the answer is the same for the same input. Rules:
  *
- * - Doses: one notification per day and time of day, however many medicines fall on it ("several
- *   medications at the same time must not produce several alarms"), only for doses that have no record.
- *   Unanswered, it repeats every `repeatMinutes`, `repeatCount` times, but never past the next dose time
- *   of that day, and not once the person has opened the reminder (`acknowledgedSlots`). It says only what is recorded, never that a dose was "missed" or "late" (DEC-50).
+ * - Doses: one notification for each dose (each medication at each time), so the person sees which medicine is
+ *   due, only for doses that have no record. Unanswered, it repeats every `repeatMinutes`, `repeatCount` times,
+ *   but never past the next dose time of that day. Only an answer stops the repeats ("Przyjęto", a record in the
+ *   application, or "Drzemka", which moves them): swiping the notification away or opening it does not. It says only what is recorded, never that a dose was "missed" or "late" (DEC-50).
  * - Visits: for those still `scheduled` and in the future, optionally at 18:00 the evening before and one
  *   hour before.
  * - Stock: one notification a day, at `stockTime`, for the next days on which the estimate says the stock is
@@ -66,9 +71,23 @@ export function planReminders(input: PlanInput): PlannedReminder[] {
   if (settings.doses) planned.push(...planDoseReminders(input));
   if (settings.appointments) planned.push(...planAppointmentReminders(input));
   if (settings.stock) planned.push(...planStockReminders(input));
-  return planned
-    .toSorted((a, b) => compareTimestamps(a.at, b.at) || compareKeys(a.key, b.key))
-    .slice(0, MAX_PLANNED_REMINDERS);
+  return capByImportance(planned).toSorted(
+    (a, b) => compareTimestamps(a.at, b.at) || compareKeys(a.key, b.key),
+  );
+}
+
+/**
+ * Past the cap, the repeats go first (the latest ones first): a reminder that has no other, whether a dose, a visit
+ * or a stock warning, is never dropped for the sake of a repeat.
+ */
+function capByImportance(planned: readonly PlannedReminder[]): PlannedReminder[] {
+  if (planned.length <= MAX_PLANNED_REMINDERS) return [...planned];
+  const isRepeat = (reminder: PlannedReminder) => /#[1-9]\d*$/.test(reminder.key);
+  const byTime = (a: PlannedReminder, b: PlannedReminder) =>
+    compareTimestamps(a.at, b.at) || compareKeys(a.key, b.key);
+  const first = planned.filter((reminder) => !isRepeat(reminder)).toSorted(byTime);
+  const repeats = planned.filter(isRepeat).toSorted(byTime);
+  return [...first, ...repeats].slice(0, MAX_PLANNED_REMINDERS);
 }
 
 function compareKeys(a: string, b: string): number {
@@ -86,7 +105,8 @@ function plus(instant: Timestamp, minutes: number): Timestamp {
 // ---- doses ------------------------------------------------------------------------------------------------
 
 function planDoseReminders(input: PlanInput): PlannedReminder[] {
-  const { medications, doseLogs, settings, now, timeZone, acknowledgedSlots } = input;
+  const { medications, doseLogs, settings, now, timeZone, snoozedSlots } = input;
+  const repeatUntil = plus(now, REPEAT_PLAN_HOURS * 60);
   const today = getLocalDateInZone(now, timeZone);
   const result: PlannedReminder[] = [];
   const repeatOffsets =
@@ -110,30 +130,33 @@ function planDoseReminders(input: PlanInput): PlannedReminder[] {
     });
 
     slots.forEach((slot, index) => {
-      const start = starts[index];
-      if (start === null || start === undefined) return; // a time the clock change skipped
+      const scheduledStart = starts[index];
+      if (scheduledStart === null || scheduledStart === undefined) return; // a time the clock change skipped
       const nextStart = starts.slice(index + 1).find((value) => value !== null) ?? null;
-      const slotKey = `dose:${date}T${slot.time}`;
-      repeatOffsets.forEach((offset, repeat) => {
-        const at = plus(start, offset);
-        if (!isAfter(at, now)) return;
-        // A repeat never runs into the next dose time: that one has its own notification.
-        if (offset > 0 && nextStart !== null && compareTimestamps(at, nextStart) >= 0) return;
-        // Opening the reminder is the answer to it: the rest of its repeats stay quiet.
-        if (offset > 0 && acknowledgedSlots?.has(slotKey) === true) return;
-        result.push({
-          key: `${slotKey}#${String(repeat)}`,
-          kind: 'dose',
-          at,
-          title:
-            repeat === 0
-              ? `Czas na leki (${slot.time})`
-              : `Przypomnienie: leki z godz. ${slot.time}`,
-          body: doseBody(slot.doses, repeat > 0),
-          route: '/doses',
-          slotKey,
+      for (const dose of slot.doses) {
+        const slotKey = `dose:${date}T${slot.time}:${dose.medicationId}`;
+        // "Drzemka" moves the whole series: it starts again at the chosen moment.
+        const start = snoozedSlots?.get(slotKey) ?? scheduledStart;
+        repeatOffsets.forEach((offset, repeat) => {
+          const at = plus(start, offset);
+          if (!isAfter(at, now)) return;
+          // Far ahead only the first reminder is planned; the repeats come with the next renewal.
+          if (offset > 0 && isAfter(start, repeatUntil)) return;
+          // A repeat never runs into the next dose time: that one has its own notification.
+          if (offset > 0 && nextStart !== null && compareTimestamps(at, nextStart) >= 0) return;
+          result.push({
+            key: `${slotKey}#${String(repeat)}`,
+            kind: 'dose',
+            at,
+            // A repeat reads exactly like the first reminder.
+            title: t('Czas na lek: {medicationName}', { medicationName: dose.medicationName }),
+            body: doseBody(dose),
+            route: '/doses',
+            slotKey,
+            dose: { medicationId: dose.medicationId, date, time: slot.time },
+          });
         });
-      });
+      }
     });
   }
   return result;
@@ -154,14 +177,11 @@ function groupByTime(doses: readonly ScheduledDose[]): DoseSlot[] {
   return slots;
 }
 
-function doseBody(doses: readonly ScheduledDose[], repeated: boolean): string {
-  const lines = doses
-    .slice(0, MAX_DOSE_LINES)
-    .map((dose) => `${dose.medicationName} — ${formatAmount(dose.doseAmount, dose.doseUnit)}`);
-  const more = doses.length - lines.length;
-  if (more > 0) lines.push(`i jeszcze ${String(more)}`);
-  const text = lines.join('; ');
-  return repeated ? `Nadal bez zapisu w aplikacji: ${text}.` : `${text}.`;
+function doseBody(dose: ScheduledDose): string {
+  return t('{formatAmount}, godz. {time}.', {
+    formatAmount: formatAmount(dose.doseAmount, dose.doseUnit),
+    time: dose.time,
+  });
 }
 
 // ---- visits -----------------------------------------------------------------------------------------------
@@ -187,10 +207,11 @@ function planAppointmentReminders(input: PlanInput): PlannedReminder[] {
           key: `${base}:evening`,
           kind: 'appointment',
           at: converted.timestamp,
-          title: 'Jutro wizyta u lekarza',
+          title: t('Jutro wizyta u lekarza'),
           body: description,
           route: '/appointments',
           slotKey: null,
+          dose: null,
         });
       }
     }
@@ -201,10 +222,11 @@ function planAppointmentReminders(input: PlanInput): PlannedReminder[] {
           key: `${base}:hour`,
           kind: 'appointment',
           at,
-          title: 'Wizyta u lekarza za godzinę',
+          title: t('Wizyta u lekarza za godzinę'),
           body: description,
           route: '/appointments',
           slotKey: null,
+          dose: null,
         });
       }
     }
@@ -272,17 +294,24 @@ function planStockReminders(input: PlanInput): PlannedReminder[] {
       key: `stock:${date}`,
       kind: 'stock',
       at: converted.timestamp,
-      title: lines.length === 1 ? 'Kończy się zapas leku' : 'Kończą się zapasy leków',
-      body: `${lines.map(stockLine).join('; ')}. To szacunek, sprawdź opakowania.`,
+      title: lines.length === 1 ? t('Kończy się zapas leku') : t('Kończą się zapasy leków'),
+      body: t('{join}. To szacunek, sprawdź opakowania.', {
+        join: lines.map(stockLine).join('; '),
+      }),
       route: '/',
       slotKey: null,
+      dose: null,
     });
   }
   return result;
 }
 
 function stockLine({ name, daysRemaining }: LowStockLine): string {
-  if (daysRemaining <= 0) return `${name} — zapas może być już wyczerpany`;
-  const days = pluralize(daysRemaining, { one: 'dzień', few: 'dni', many: 'dni' });
-  return `${name} — starczy na około ${String(daysRemaining)} ${days}`;
+  if (daysRemaining <= 0) return t('{name} — zapas może być już wyczerpany', { name });
+  const days = pluralize(daysRemaining, { one: t('dzień'), few: t('dni'), many: t('dni') });
+  return t('{name} — starczy na około {daysRemaining} {days}', {
+    name,
+    daysRemaining: daysRemaining,
+    days,
+  });
 }

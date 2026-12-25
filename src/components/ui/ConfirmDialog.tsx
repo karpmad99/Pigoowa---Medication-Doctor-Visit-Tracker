@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { t } from '@/i18n/translate';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -23,7 +24,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
-  cancelLabel = 'Anuluj',
+  cancelLabel = t('Anuluj'),
   tone = 'default',
   isConfirming = false,
   onConfirm,

@@ -4,17 +4,21 @@ import { formatAmount } from '@/features/medications/logic/unitForms';
 import { formatTimestamp } from '@/utils/format';
 import type { StockEventState, StockHistoryRow } from '../logic/history';
 import type { StockEvent } from '../types';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
-const stateBadge: Record<StockEventState, { text: string; tone: BadgeTone }> = {
-  counted: { text: 'Wliczone w szacunek', tone: 'success' },
-  reversed: { text: 'Cofnięte', tone: 'neutral' },
-  'before-count': { text: 'Sprzed ostatniego liczenia, nie wlicza się', tone: 'info' },
-  'not-tracked': { text: 'Zapas nie jest śledzony, nie wlicza się', tone: 'neutral' },
-};
+const stateBadge: Record<StockEventState, { text: string; tone: BadgeTone }> = localized(() => ({
+  counted: { text: t('Wliczone w szacunek'), tone: 'success' },
+  reversed: { text: t('Cofnięte'), tone: 'neutral' },
+  'before-count': { text: t('Sprzed ostatniego liczenia, nie wlicza się'), tone: 'info' },
+  'not-tracked': { text: t('Zapas nie jest śledzony, nie wlicza się'), tone: 'neutral' },
+}));
 
 function kindText(event: StockEvent): string {
   const amount = formatAmount(event.amount, event.unit);
-  return event.kind === 'refill' ? `Uzupełnienie: dodano ${amount}` : `Strata: odjęto ${amount}`;
+  return event.kind === 'refill'
+    ? t('Uzupełnienie: dodano {amount}', { amount })
+    : t('Strata: odjęto {amount}', { amount });
 }
 
 interface StockHistoryProps {
@@ -35,7 +39,7 @@ export function StockHistory({ rows, timeZone, onReverse, disabled = false }: St
   if (rows.length === 0) {
     return (
       <p className="text-base text-ink-muted">
-        Brak zdarzeń zapasu. Uzupełnienie lub strata zapasu pojawi się tutaj.
+        {t('Brak zdarzeń zapasu. Uzupełnienie lub strata zapasu pojawi się tutaj.')}
       </p>
     );
   }
@@ -57,14 +61,14 @@ export function StockHistory({ rows, timeZone, onReverse, disabled = false }: St
             </div>
             {event.note !== null && (
               <p className="mt-2 whitespace-pre-line break-words text-base">
-                <span className="font-semibold">Notatka: </span>
+                <span className="font-semibold">{t('Notatka:')} </span>
                 {event.note}
               </p>
             )}
             {event.reversedAt !== null && (
               <p className="mt-2 text-base text-ink-muted">
-                Cofnięto {formatTimestamp(event.reversedAt, timeZone)}. Zdarzenie zostaje w historii
-                i nie zmienia szacunku.
+                {t('Cofnięto')} {formatTimestamp(event.reversedAt, timeZone)}
+                {t('. Zdarzenie zostaje w historii i nie zmienia szacunku.')}
               </p>
             )}
             {event.reversedAt === null && onReverse !== undefined && (
@@ -73,12 +77,12 @@ export function StockHistory({ rows, timeZone, onReverse, disabled = false }: St
                   variant="secondary"
                   size="sm"
                   disabled={disabled}
-                  aria-label={`Cofnij: ${kindText(event)}, ${when}`}
+                  aria-label={t('Cofnij: {kindText}, {when}', { kindText: kindText(event), when })}
                   onClick={() => {
                     onReverse(event);
                   }}
                 >
-                  Cofnij
+                  {t('Cofnij')}
                 </Button>
               </div>
             )}

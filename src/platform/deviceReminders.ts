@@ -1,6 +1,6 @@
-import { createAcknowledgedSlots } from '@/features/reminders/acknowledgements';
 import type { ReminderServices } from '@/features/reminders/context';
 import { createReminderSettingsStore } from '@/features/reminders/settings';
+import { createSnoozedSlots } from '@/features/reminders/snoozes';
 import { createBrowserStorage } from '@/services/local/storage';
 import { createReminderScheduler } from './capacitorScheduler';
 
@@ -10,6 +10,6 @@ export function createDeviceReminderServices(): ReminderServices {
   return {
     scheduler: createReminderScheduler(),
     settings: createReminderSettingsStore(storage),
-    acknowledged: createAcknowledgedSlots(storage),
+    snoozed: createSnoozedSlots(storage),
   };
 }

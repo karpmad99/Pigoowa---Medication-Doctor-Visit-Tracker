@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input';
 import { isRollbackFailure, type RepositoryError } from '@/services/errors';
 import type { LocalDate } from '@/types/primitives';
 import type { Medication } from '../types';
+import { t } from '@/i18n/translate';
 
 interface EndMedicationDialogProps {
   /** The medication to end, or `null` while the dialog is closed. */
@@ -38,8 +39,8 @@ function EndDateForm({
       }}
     >
       <FormField
-        label="Ostatni dzień przyjmowania"
-        hint="Od następnego dnia lek nie będzie już planowany."
+        label={t('Ostatni dzień przyjmowania')}
+        hint={t('Od następnego dnia lek nie będzie już planowany.')}
         error={dateError ?? undefined}
         required
       >
@@ -76,19 +77,27 @@ export function EndMedicationDialog({
     <Dialog
       open={medication !== null}
       onClose={onCancel}
-      title={medication === null ? 'Zakończyć lek?' : `Zakończyć lek „${medication.name}”?`}
+      title={
+        medication === null
+          ? t('Zakończyć lek?')
+          : t('Zakończyć lek „{name}”?', { name: medication.name })
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>
-            Anuluj
+            {t('Anuluj')}
           </Button>
           <Button type="submit" form={formId} isLoading={isEnding}>
-            Zakończ lek
+            {t('Zakończ lek')}
           </Button>
         </>
       }
     >
-      <p>Lek zniknie z harmonogramu po wybranym dniu. Historia przyjmowania zostanie zachowana.</p>
+      <p>
+        {t(
+          'Lek zniknie z harmonogramu po wybranym dniu. Historia przyjmowania zostanie zachowana.',
+        )}
+      </p>
       {/* Remounted for each medication, so the date always starts from the right default. */}
       <EndDateForm
         key={medication?.id ?? 'closed'}
@@ -101,7 +110,7 @@ export function EndMedicationDialog({
         <p role="alert" className="text-sm font-medium text-danger-700">
           {failure.message}
           {isRollbackFailure(failure) &&
-            ' Dane mogą być niespójne: odśwież stronę i sprawdź listę leków.'}
+            t(' Dane mogą być niespójne: odśwież stronę i sprawdź listę leków.')}
         </p>
       )}
     </Dialog>

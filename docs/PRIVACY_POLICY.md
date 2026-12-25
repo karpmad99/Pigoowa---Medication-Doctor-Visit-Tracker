@@ -1,9 +1,12 @@
 # Polityka prywatności
 
-Pigoowa to aplikacja szanująca Twoją prywatność. Dane medyczne są danymi szczególnie wrażliwymi.
+Ta sama treść jest w aplikacji (ekran „Prywatność i dane”) i pod adresem `/prywatnosc` na stronie aplikacji. To ten adres podajesz w Google Play.
+Opisuje wersję bez kont, czyli tę, która trafia do sklepu. Kod: `src/pages/PrivacyPage.tsx`.
 
-- **Co zbieramy?**: Gromadzimy jedynie dane niezbędne do działania aplikacji: harmonogramy leków, historię przyjęcia leków, zapasy oraz dane wizyt lekarskich.
-- **Gdzie są dane?**: Dane są przechowywane w bazie danych Supabase. Dostęp do nich masz wyłącznie Ty po zalogowaniu.
-- **Kto ma dostęp?**: Dane są prywatne. Nikt poza Tobą nie ma dostępu do Twoich danych medycznych.
-- **Twoje prawa**: Masz prawo do eksportu swoich danych oraz do usunięcia swojego konta wraz ze wszystkimi zgromadzonymi danymi. 
-- **Brak udostępniania**: Pigoowa nie udostępnia, nie sprzedaje ani nie wykorzystuje Twoich danych medycznych w celach marketingowych czy analitycznych.
+- **Gdzie są dane:** wszystko, co użytkownik wpisze (leki, godziny dawek, zapisy przyjęcia, zapasy, wizyty), jest zapisane wyłącznie w pamięci aplikacji na urządzeniu. Aplikacja nie ma kont i nie wysyła danych na żaden serwer.
+- **Czego nie robimy:** nie zbieramy danych o użytkowniku ani o sposobie korzystania z aplikacji, nie pokazujemy reklam, nie udostępniamy danych, nie prosimy o lokalizację, kontakty ani dostęp do plików.
+- **Powiadomienia:** przypomnienia planuje sam telefon. Treść powiadomienia (np. nazwa leku) jest widoczna na ekranie blokady zgodnie z ustawieniami telefonu.
+- **Usuwanie danych:** odinstalowanie aplikacji usuwa wszystkie jej dane z telefonu. Dane nie trafiają do kopii zapasowej w chmurze (`allowBackup="false"`).
+- **Kontakt:** dane kontaktowe dewelopera są na stronie aplikacji w Google Play.
+
+Jeśli kiedyś pojawi się wersja z kontami (Supabase), ta polityka musi zostać zaktualizowana przed jej wydaniem.

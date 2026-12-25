@@ -4,6 +4,8 @@ import { changeAppointmentStatus, type AppointmentStatusError } from './logic/st
 import { applyAppointmentEdit, type SaveAppointmentResult } from './logic/saveAppointment';
 import type { AppointmentFormValues } from './logic/appointmentForm';
 import type { Appointment, AppointmentStatus } from './types';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
 // Writes for appointments. Like `applyDoseAction`, each one reads the appointment from STORAGE
 // first and applies the Stage 2 rule to that, so a screen that is out of date (the appointment
@@ -57,7 +59,10 @@ export async function saveAppointmentEdit(input: {
 }
 
 /** Polish text for a refused status change. */
-export const statusChangeRefusalMessages: Record<AppointmentStatusError, string> = {
-  'invalid-transition':
-    'Status tej wizyty został w międzyczasie zmieniony (być może w innej karcie), a z odbytej od razu na odwołaną nie można przejść. Nic nie zmieniono, a widok został odświeżony.',
-};
+export const statusChangeRefusalMessages: Record<AppointmentStatusError, string> = localized(
+  () => ({
+    'invalid-transition': t(
+      'Status tej wizyty został w międzyczasie zmieniony (być może w innej karcie), a z odbytej od razu na odwołaną nie można przejść. Nic nie zmieniono, a widok został odświeżony.',
+    ),
+  }),
+);

@@ -1,6 +1,7 @@
 import { useAppMode } from '@/app/appMode';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { t } from '@/i18n/translate';
 
 /**
  * The permanent notice of the demonstration version (ROADMAP stage 9): the data is fictional, it
@@ -14,21 +15,22 @@ export function DemoBanner() {
   const leaveDemo = mode.kind === 'demo' ? mode.leaveDemo : null;
   return (
     <section
-      aria-label="Informacja o wersji demonstracyjnej"
+      aria-label={t('Informacja o wersji demonstracyjnej')}
       className="border-b border-warning-800 bg-warning-50 px-4 py-3 text-sm text-warning-800 sm:px-6 md:px-8"
     >
       <p className="mx-auto flex max-w-4xl gap-2">
         <Icon name="alert" className="mt-0.5 size-4" />
         <span>
-          <strong>Wersja demonstracyjna: dane fikcyjne.</strong> Dane zapisują się tylko w tej
-          przeglądarce (localStorage) i nie są szyfrowane. Nie wpisuj prawdziwych danych medycznych
-          ani osobowych.
+          <strong>{t('Wersja demonstracyjna: dane fikcyjne.')}</strong>{' '}
+          {t(
+            'Dane zapisują się tylko w tej przeglądarce (localStorage) i nie są szyfrowane. Nie wpisuj prawdziwych danych medycznych ani osobowych.',
+          )}
         </span>
       </p>
       {leaveDemo !== null && (
         <div className="mx-auto mt-2 max-w-4xl">
           <Button variant="secondary" size="sm" onClick={leaveDemo}>
-            Wyjdź z wersji demonstracyjnej i zaloguj się
+            {t('Wyjdź z wersji demonstracyjnej i zaloguj się')}
           </Button>
         </div>
       )}

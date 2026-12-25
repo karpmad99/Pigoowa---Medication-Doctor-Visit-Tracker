@@ -13,12 +13,14 @@ import type { Medication } from '../types';
 import { formatAmount } from '../logic/unitForms';
 import { StockStatement } from '@/features/stock/components/StockStatement';
 import { StockSummary } from './StockSummary';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
-const statusLabels: Record<MedicationStatus, { text: string; tone: BadgeTone }> = {
-  active: { text: 'Aktywny', tone: 'success' },
-  planned: { text: 'Zaplanowany', tone: 'info' },
-  ended: { text: 'Zakończony', tone: 'neutral' },
-};
+const statusLabels: Record<MedicationStatus, { text: string; tone: BadgeTone }> = localized(() => ({
+  active: { text: t('Aktywny'), tone: 'success' },
+  planned: { text: t('Zaplanowany'), tone: 'info' },
+  ended: { text: t('Zakończony'), tone: 'neutral' },
+}));
 
 interface MedicationCardProps {
   medication: Medication;
@@ -36,10 +38,13 @@ interface MedicationCardProps {
 }
 
 function period(medication: Medication): string {
-  const from = `Od ${formatLocalDay(medication.startDate)}`;
+  const from = t('Od {formatLocalDay}', { formatLocalDay: formatLocalDay(medication.startDate) });
   return medication.endDate === null
-    ? `${from}, bez daty zakończenia`
-    : `${from}, do ${formatLocalDay(medication.endDate)}`;
+    ? t('{from}, bez daty zakończenia', { from })
+    : t('{from}, do {formatLocalDay}', {
+        from,
+        formatLocalDay: formatLocalDay(medication.endDate),
+      });
 }
 
 function scheduleSince(medication: Medication): LocalDate | null {
@@ -67,9 +72,17 @@ export function MedicationCard({
   // Visually hidden, so that each button's accessible name says which medication it is about.
   // The space before it is a normal text node (not inside the span): trimming of the span's own
   // text would otherwise glue the words together in the computed name.
-  const ofMedication = <span className="sr-only">lek {medication.name}</span>;
+  const ofMedication = (
+    <span className="sr-only">
+      {t('lek')} {medication.name}
+    </span>
+  );
   const endName = <span className="sr-only">{medication.name}</span>;
-  const ofTheMedication = <span className="sr-only">leku {medication.name}</span>;
+  const ofTheMedication = (
+    <span className="sr-only">
+      {t('leku')} {medication.name}
+    </span>
+  );
 
   return (
     <article
@@ -82,37 +95,37 @@ export function MedicationCard({
         </h3>
         <div className="flex flex-wrap gap-2">
           <Badge tone={label.tone}>{label.text}</Badge>
-          {isDemoId(medication.id) && <Badge tone="info">Przykład</Badge>}
+          {isDemoId(medication.id) && <Badge tone="info">{t('Przykład')}</Badge>}
         </div>
       </div>
 
       <dl className="mt-3 space-y-3 text-sm">
         <div className="grid gap-1 sm:grid-cols-[9rem_1fr]">
-          <dt className="font-semibold">Okres</dt>
+          <dt className="font-semibold">{t('Okres')}</dt>
           <dd>{period(medication)}</dd>
         </div>
         {medication.dosageForm !== undefined && (
           <div className="grid gap-1 sm:grid-cols-[9rem_1fr]">
-            <dt className="font-semibold">Postać</dt>
+            <dt className="font-semibold">{t('Postać')}</dt>
             <dd>{dosageFormLabel(medication.dosageForm)}</dd>
           </div>
         )}
         {medication.strength != null && (
           <div className="grid gap-1 sm:grid-cols-[9rem_1fr]">
-            <dt className="font-semibold">Moc (informacja)</dt>
+            <dt className="font-semibold">{t('Moc (informacja)')}</dt>
             <dd>
               {formatQuantity(medication.strength.value)} {medication.strength.unit}
               <span className="mt-1 block text-ink-muted">
-                Moc jest tylko informacją z opakowania: nie wpływa na dawkę ani na zapas.
+                {t('Moc jest tylko informacją z opakowania: nie wpływa na dawkę ani na zapas.')}
               </span>
             </dd>
           </div>
         )}
         <div className="grid gap-1 sm:grid-cols-[9rem_1fr]">
-          <dt className="font-semibold">Dawkowanie</dt>
+          <dt className="font-semibold">{t('Dawkowanie')}</dt>
           <dd>
             {schedule.length === 0 ? (
-              'Brak harmonogramu'
+              t('Brak harmonogramu')
             ) : (
               <ul className="space-y-0.5">
                 {schedule.map((entry) => (
@@ -124,20 +137,22 @@ export function MedicationCard({
             )}
             {isOutsideList(medication.dosageForm, medication.doseUnit, 'dose') && (
               <span className="mt-1 block text-ink-muted">
-                <Badge tone="neutral">Jednostka spoza listy</Badge> Jednostka „
-                {medication.doseUnit.trim()}” została zapisana wcześniej i nie ma jej na liście dla
-                tej postaci. Zostaje bez zmian.
+                <Badge tone="neutral">{t('Jednostka spoza listy')}</Badge> {t('Jednostka „')}
+                {medication.doseUnit.trim()}
+                {t(
+                  '” została zapisana wcześniej i nie ma jej na liście dla tej postaci. Zostaje bez zmian.',
+                )}
               </span>
             )}
             {since !== null && (
               <span className="mt-1 block text-ink-muted">
-                Obecny harmonogram obowiązuje od {formatLocalDay(since)}.
+                {t('Obecny harmonogram obowiązuje od')} {formatLocalDay(since)}.
               </span>
             )}
           </dd>
         </div>
         <div className="grid gap-1 sm:grid-cols-[9rem_1fr]">
-          <dt className="font-semibold">Zapas (szacunek)</dt>
+          <dt className="font-semibold">{t('Zapas (szacunek)')}</dt>
           <dd>
             <StockSummary
               estimate={stock}
@@ -151,7 +166,7 @@ export function MedicationCard({
         </div>
         {medication.notes !== null && (
           <div className="grid gap-1 sm:grid-cols-[9rem_1fr]">
-            <dt className="font-semibold">Notatki</dt>
+            <dt className="font-semibold">{t('Notatki')}</dt>
             <dd className="whitespace-pre-line">{medication.notes}</dd>
           </div>
         )}
@@ -163,7 +178,7 @@ export function MedicationCard({
           variant="secondary"
           size="sm"
         >
-          Szczegóły {ofTheMedication}
+          {t('Szczegóły')} {ofTheMedication}
         </ButtonLink>
         {status !== 'ended' && medication.stock !== null && (
           <Button
@@ -173,7 +188,7 @@ export function MedicationCard({
               onRefill(medication);
             }}
           >
-            Uzupełnij zapas {ofTheMedication}
+            {t('Uzupełnij zapas')} {ofTheMedication}
           </Button>
         )}
         {status !== 'ended' && medication.stock !== null && (
@@ -184,7 +199,7 @@ export function MedicationCard({
               onWaste(medication);
             }}
           >
-            Zapisz stratę {ofTheMedication}
+            {t('Zapisz stratę')} {ofTheMedication}
           </Button>
         )}
         {status !== 'ended' && medication.stock === null && (
@@ -195,7 +210,7 @@ export function MedicationCard({
               onStartTracking(medication);
             }}
           >
-            Zacznij śledzić zapas {ofTheMedication}
+            {t('Zacznij śledzić zapas')} {ofTheMedication}
           </Button>
         )}
         <ButtonLink
@@ -203,7 +218,7 @@ export function MedicationCard({
           variant="secondary"
           size="sm"
         >
-          Edytuj {ofMedication}
+          {t('Edytuj')} {ofMedication}
         </ButtonLink>
         {status !== 'ended' && (
           <Button
@@ -213,7 +228,7 @@ export function MedicationCard({
               onEnd(medication);
             }}
           >
-            Zakończ lek {endName}
+            {t('Zakończ lek')} {endName}
           </Button>
         )}
         <Button
@@ -224,7 +239,7 @@ export function MedicationCard({
           }}
         >
           <Icon name="alert" className="size-4" />
-          Usuń trwale… {ofMedication}
+          {t('Usuń trwale…')} {ofMedication}
         </Button>
       </div>
     </article>

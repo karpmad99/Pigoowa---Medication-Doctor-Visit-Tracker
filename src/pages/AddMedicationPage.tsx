@@ -14,9 +14,10 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useServices } from '@/hooks/useServices';
 import { RepositoryError } from '@/services/errors';
 import { getLocalDateInZone } from '@/utils/timeZone';
+import { t } from '@/i18n/translate';
 
 export function AddMedicationPage() {
-  usePageTitle('Dodaj lek');
+  usePageTitle(t('Dodaj lek'));
   const { clock, timeZone, createId, repositories } = useServices();
   const navigate = useNavigate();
   const action = useAsyncAction({ blockAfterSuccess: true });
@@ -45,19 +46,24 @@ export function AddMedicationPage() {
       return repositories.medications.create(created.medication);
     });
     if (outcome.status === 'success') {
-      void navigate('/medications', flashNotice(`Dodano lek „${outcome.value.name}”.`));
+      void navigate(
+        '/medications',
+        flashNotice(t('Dodano lek „{name}”.', { name: outcome.value.name })),
+      );
     }
   };
 
   return (
     <>
       <PageHeader
-        title="Dodaj lek"
-        description="Podaj nazwę, godziny przyjmowania i dawki. Harmonogram ustawiasz samodzielnie."
+        title={t('Dodaj lek')}
+        description={t(
+          'Podaj nazwę, godziny przyjmowania i dawki. Harmonogram ustawiasz samodzielnie.',
+        )}
       />
       <MedicationForm
         initialValues={initialValues}
-        submitLabel="Dodaj lek"
+        submitLabel={t('Dodaj lek')}
         isSaving={action.isRunning}
         saveError={action.error}
         onSubmit={(values) => {

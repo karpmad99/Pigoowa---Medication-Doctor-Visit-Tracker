@@ -2,9 +2,12 @@ import { z } from 'zod';
 import { parseLocalTime } from '@/utils/date';
 import {
   REPEAT_COUNT_OPTIONS,
+  REMINDER_SOUNDS,
   REPEAT_MINUTES_OPTIONS,
+  SNOOZE_MINUTES_OPTIONS,
   STOCK_HOUR_OPTIONS,
   type RepeatCount,
+  type SnoozeMinutes,
   type RepeatMinutes,
   type ReminderSettings,
 } from './types';
@@ -26,7 +29,9 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
   appointments: true,
   stock: true,
   repeatMinutes: 10,
-  repeatCount: 3,
+  repeatCount: 18,
+  snoozeMinutes: 10,
+  sound: 'normal',
   appointmentEveningBefore: true,
   appointmentHourBefore: true,
   stockTime: DEFAULT_STOCK_TIME,
@@ -77,6 +82,14 @@ export function parseReminderSettings(text: string | null): ReminderSettings {
       field(object, 'repeatCount', z.number()) ?? defaults.repeatCount,
       defaults.repeatCount,
     ),
+    snoozeMinutes: oneOf<SnoozeMinutes>(
+      SNOOZE_MINUTES_OPTIONS,
+      field(object, 'snoozeMinutes', z.number()) ?? defaults.snoozeMinutes,
+      defaults.snoozeMinutes,
+    ),
+    sound:
+      REMINDER_SOUNDS.find((sound) => sound === field(object, 'sound', z.string())) ??
+      defaults.sound,
     appointmentEveningBefore:
       field(object, 'appointmentEveningBefore', flag) ?? defaults.appointmentEveningBefore,
     appointmentHourBefore:

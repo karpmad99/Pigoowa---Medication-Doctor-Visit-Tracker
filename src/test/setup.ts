@@ -1,10 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { setLocale } from '@/i18n/translate';
 
 // Vitest globals are off, so Testing Library cannot register its own cleanup.
 afterEach(() => {
   cleanup();
+  // A test that switched the language must not leak it into the next one: the tests read Polish.
+  setLocale('pl');
 });
 
 // jsdom has no implementation of the <dialog> methods. This minimal stand-in only toggles the

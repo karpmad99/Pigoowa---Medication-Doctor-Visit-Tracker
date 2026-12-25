@@ -10,6 +10,7 @@ import { doseSlotKey } from '../logic/slots';
 import type { ScheduledDose } from '../types';
 import { doseStatusLabel } from '../statusLabels';
 import { DoseStatusBadge } from './DoseStatusBadge';
+import { t } from '@/i18n/translate';
 
 /** Asks the row of one slot to take keyboard focus (after its action finished). */
 export interface FocusRequest {
@@ -122,7 +123,7 @@ export function ScheduledDoseRow({
       {isNext && (
         <p className="mb-2 flex items-center gap-2 text-base font-semibold text-brand-700">
           <Icon name="arrow-right" />
-          Następna dawka bez zapisu
+          {t('Następna dawka bez zapisu')}
         </p>
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -145,48 +146,58 @@ export function ScheduledDoseRow({
 
       {log !== null && (
         <p className="mt-2 text-base text-ink-muted">
-          {doseStatusLabel(log.status)}, zapisano {formatTimestamp(log.recordedAt, timeZone)}.
+          {doseStatusLabel(log.status)}
+          {t(', zapisano')} {formatTimestamp(log.recordedAt, timeZone)}.
           {log.takenAmount === undefined && recordedAmount !== plannedAmount && (
             <>
               {' '}
-              Zapisana dawka: {recordedAmount} (obecnie w harmonogramie: {plannedAmount}).
+              {t('Zapisana dawka:')} {recordedAmount} {t('(obecnie w harmonogramie:')}{' '}
+              {plannedAmount}).
             </>
           )}
         </p>
       )}
-      {log !== null && log.status === 'taken' && log.takenAmount !== undefined && (
+      {log?.status === 'taken' && log.takenAmount !== undefined && (
         <p className="mt-2 text-base">
-          <strong>Przyjęto: {formatAmount(log.takenAmount, log.doseUnit)}.</strong> Planowano wtedy:{' '}
-          {recordedAmount}.
-          {recordedAmount !== plannedAmount && <> Obecnie w harmonogramie: {plannedAmount}.</>}
+          <strong>
+            {t('Przyjęto:')} {formatAmount(log.takenAmount, log.doseUnit)}.
+          </strong>{' '}
+          {t('Planowano wtedy:')} {recordedAmount}.
+          {recordedAmount !== plannedAmount && (
+            <>
+              {' '}
+              {t('Obecnie w harmonogramie:')} {plannedAmount}.
+            </>
+          )}
         </p>
       )}
-      {log !== null && log.status === 'taken' && log.note != null && (
+      {log?.status === 'taken' && log.note != null && (
         <p className="mt-2 whitespace-pre-line break-words text-base">
-          <span className="font-semibold">Notatka: </span>
+          <span className="font-semibold">{t('Notatka:')} </span>
           {log.note}
         </p>
       )}
 
       {dose.status === 'unrecorded' && canRecord && (
         <div className="mt-4 grid gap-2 sm:flex">
-          {button('taken', 'Oznacz jako przyjętą', 'primary')}
-          {button('skipped', 'Oznacz jako pominiętą', 'secondary')}
-          {onDetails !== undefined && detailsButton('Przyjęto inną ilość…', 'Przyjęto inną ilość')}
+          {button('taken', t('Oznacz jako przyjętą'), 'primary')}
+          {button('skipped', t('Oznacz jako pominiętą'), 'secondary')}
+          {onDetails !== undefined &&
+            detailsButton(t('Przyjęto inną ilość…'), t('Przyjęto inną ilość'))}
         </div>
       )}
       {dose.status === 'taken' && (
         <div className="mt-4 grid gap-2 sm:flex">
-          {canRecord && button('skipped', 'Zmień na pominiętą', 'secondary')}
-          {button('clear', 'Cofnij zapis', 'secondary')}
+          {canRecord && button('skipped', t('Zmień na pominiętą'), 'secondary')}
+          {button('clear', t('Cofnij zapis'), 'secondary')}
           {onDetails !== undefined &&
-            detailsButton('Zmień ilość lub notatkę', 'Zmień ilość lub notatkę')}
+            detailsButton(t('Zmień ilość lub notatkę'), t('Zmień ilość lub notatkę'))}
         </div>
       )}
       {dose.status === 'skipped' && (
         <div className="mt-4 grid gap-2 sm:flex">
-          {canRecord && button('taken', 'Zmień na przyjętą', 'secondary')}
-          {button('clear', 'Cofnij zapis', 'secondary')}
+          {canRecord && button('taken', t('Zmień na przyjętą'), 'secondary')}
+          {button('clear', t('Cofnij zapis'), 'secondary')}
         </div>
       )}
     </li>

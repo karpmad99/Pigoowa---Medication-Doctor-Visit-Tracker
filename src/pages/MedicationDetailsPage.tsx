@@ -15,6 +15,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useServices } from '@/hooks/useServices';
 import { EARLIEST_LOCAL_DATE, LATEST_LOCAL_DATE } from '@/utils/date';
 import { getLocalDateInZone } from '@/utils/timeZone';
+import { t } from '@/i18n/translate';
 
 /**
  * One medication in full (`/medications/:id`): information, schedule, units and the stock with its
@@ -29,7 +30,7 @@ export function MedicationDetailsPage() {
   // And the stock events: the estimate adds the refills and subtracts the waste, and the history lists them.
   const stockEvents = useStockEvents();
   const today = getLocalDateInZone(clock.now(), timeZone);
-  usePageTitle(medication.data === undefined ? 'Szczegóły leku' : medication.data.name);
+  usePageTitle(medication.data === undefined ? t('Szczegóły leku') : medication.data.name);
 
   const reload = () => {
     medication.reload();
@@ -57,32 +58,32 @@ export function MedicationDetailsPage() {
     <>
       <div className="mb-4">
         <ButtonLink to="/medications" variant="ghost" size="sm" className="-ml-3">
-          ← Wróć do listy leków
+          {t('← Wróć do listy leków')}
         </ButtonLink>
       </div>
       <PageHeader
-        title={data?.name ?? 'Szczegóły leku'}
-        description="Postać, moc, harmonogram, jednostki i szacunkowy zapas tego leku."
+        title={data?.name ?? t('Szczegóły leku')}
+        description={t('Postać, moc, harmonogram, jednostki i szacunkowy zapas tego leku.')}
         actions={
           data === undefined ? undefined : (
             <ButtonLink to={`/medications/${encodeURIComponent(data.id)}/edit`} variant="secondary">
-              Edytuj lek
+              {t('Edytuj lek')}
             </ButtonLink>
           )
         }
       />
-      {medication.isLoading && <Spinner label="Wczytywanie leku…" />}
+      {medication.isLoading && <Spinner label={t('Wczytywanie leku…')} />}
       {medication.error?.code === 'not-found' && (
         <EmptyState
           icon="pill"
-          title="Nie znaleziono leku"
-          description="Ten lek nie istnieje. Mógł zostać usunięty."
+          title={t('Nie znaleziono leku')}
+          description={t('Ten lek nie istnieje. Mógł zostać usunięty.')}
           action={<ButtonLink to="/medications">Wróć do listy leków</ButtonLink>}
         />
       )}
       {medication.error !== undefined && medication.error.code !== 'not-found' && (
         <ErrorState
-          title="Nie udało się wczytać leku"
+          title={t('Nie udało się wczytać leku')}
           message={medication.error.message}
           onRetry={reload}
         />

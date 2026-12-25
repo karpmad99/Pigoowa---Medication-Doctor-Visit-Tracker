@@ -2,6 +2,7 @@ import type { Medication } from '@/features/medications/types';
 import { formatAmount } from '@/features/medications/logic/unitForms';
 import { formatLocalDay, formatTimestamp } from '@/utils/format';
 import { getLocalDateInZone } from '@/utils/timeZone';
+import { t } from '@/i18n/translate';
 
 /**
  * What the screen states about where the stock figure comes from (PROJECT_SPEC §7.6, "The three
@@ -19,19 +20,20 @@ export function StockStatement({
   timeZone: string;
 }) {
   const { stock } = medication;
-  if (stock === null) return <span>Nie śledzisz zapasu.</span>;
+  if (stock === null) return <span>{t('Nie śledzisz zapasu.')}</span>;
   const amount = formatAmount(stock.quantity, stock.unit);
   if (stock.basis === 'new-package') {
     return (
       <span>
-        Liczone od nowego opakowania z {formatLocalDay(getLocalDateInZone(stock.asOf, timeZone))}:{' '}
-        {amount}. Wcześniejszej pozostałości nie uwzględniamy, więc zapas może być większy.
+        {t('Liczone od nowego opakowania z')}{' '}
+        {formatLocalDay(getLocalDateInZone(stock.asOf, timeZone))}: {amount}
+        {t('. Wcześniejszej pozostałości nie uwzględniamy, więc zapas może być większy.')}
       </span>
     );
   }
   return (
     <span>
-      Policzono {formatTimestamp(stock.asOf, timeZone)}: {amount}.
+      {t('Policzono')} {formatTimestamp(stock.asOf, timeZone)}: {amount}.
     </span>
   );
 }

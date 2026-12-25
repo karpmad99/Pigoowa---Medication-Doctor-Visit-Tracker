@@ -8,32 +8,43 @@ import {
   type MigrationCollectionName,
   type MigrationFailureReason,
 } from '@/services/migrationReport';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
-const collectionNames: Record<MigrationCollectionName, string> = {
-  medications: 'Leki',
-  'dose-logs': 'Zapisy dawek',
-  appointments: 'Wizyty',
-};
+const collectionNames: Record<MigrationCollectionName, string> = localized(() => ({
+  medications: t('Leki'),
+  'dose-logs': t('Zapisy dawek'),
+  appointments: t('Wizyty'),
+}));
 
-const failureReasons: Record<MigrationFailureReason, string> = {
-  'backup-failed': 'nie udało się zapisać kopii zapasowej',
-  'changed-concurrently': 'dane były w tym czasie zmieniane w innej karcie',
-  'write-failed': 'przeglądarka odmówiła zapisu',
-  'verification-failed':
+const failureReasons: Record<MigrationFailureReason, string> = localized(() => ({
+  'backup-failed': t('nie udało się zapisać kopii zapasowej'),
+  'changed-concurrently': t('dane były w tym czasie zmieniane w innej karcie'),
+  'write-failed': t('przeglądarka odmówiła zapisu'),
+  'verification-failed': t(
     'sprawdzenie po zapisie nie powiodło się, więc przywrócono poprzedni zapis',
-  'storage-unavailable': 'pamięć przeglądarki jest niedostępna',
-};
+  ),
+  'storage-unavailable': t('pamięć przeglądarki jest niedostępna'),
+}));
 
 function describeProblem({ collection, result }: CollectionMigration): string | null {
   const name = collectionNames[collection];
   if (result.status === 'damaged') {
-    return `${name}: zapisane dane są uszkodzone albo pochodzą z innej wersji aplikacji. Nie zostały zmienione.`;
+    return t(
+      '{name}: zapisane dane są uszkodzone albo pochodzą z innej wersji aplikacji. Nie zostały zmienione.',
+      { name },
+    );
   }
   if (result.status !== 'failed') return null;
   const why = result.storageFull
-    ? 'brakuje miejsca w pamięci przeglądarki na kopię zapasową. Zwolnij miejsce i spróbuj ponownie'
-    : `${failureReasons[result.reason]}. Spróbuj ponownie`;
-  return `${name}: dane nie zostały zaktualizowane do nowego formatu (${why}). Można je przeglądać, ale zapisywanie zmian w tej części jest wstrzymane. Nic nie zostało usunięte.`;
+    ? t(
+        'brakuje miejsca w pamięci przeglądarki na kopię zapasową. Zwolnij miejsce i spróbuj ponownie',
+      )
+    : t('{value}. Spróbuj ponownie', { value: failureReasons[result.reason] });
+  return t(
+    '{name}: dane nie zostały zaktualizowane do nowego formatu ({why}). Można je przeglądać, ale zapisywanie zmian w tej części jest wstrzymane. Nic nie zostało usunięte.',
+    { name, why },
+  );
 }
 
 /**
@@ -54,13 +65,13 @@ export function MigrationNotice() {
 
   return (
     <section
-      aria-label="Aktualizacja danych w przeglądarce"
+      aria-label={t('Aktualizacja danych w przeglądarce')}
       className="border-b border-warning-800 bg-warning-50 px-4 py-3 text-sm text-warning-800 sm:px-6 md:px-8"
     >
       <div className="mx-auto max-w-4xl space-y-2">
         <p className="flex gap-2 font-semibold">
           <Icon name="alert" className="mt-0.5 size-4" />
-          Dane w przeglądarce wymagają uwagi
+          {t('Dane w przeglądarce wymagają uwagi')}
         </p>
         <ul className="list-disc space-y-1 pl-6">
           {problems.map((text) => (
@@ -75,7 +86,7 @@ export function MigrationNotice() {
               setReport(storageMigration.run());
             }}
           >
-            Spróbuj ponownie
+            {t('Spróbuj ponownie')}
           </Button>
         )}
       </div>

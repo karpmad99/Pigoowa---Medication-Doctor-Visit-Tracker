@@ -1,16 +1,17 @@
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n/translate';
 
 export function NotFoundPage() {
-  usePageTitle('Nie znaleziono strony');
+  usePageTitle(t('Nie znaleziono strony'));
   return (
     <>
       <PageHeader
-        title="Nie znaleziono strony"
-        description="Adres, który wpisano, nie istnieje w aplikacji. Mógł zostać zmieniony albo zawiera literówkę."
+        title={t('Nie znaleziono strony')}
+        description={t('Tej strony nie ma w aplikacji.')}
       />
-      <ButtonLink to="/">Wróć do pulpitu</ButtonLink>
+      <ButtonLink to="/">{t('Wróć do pulpitu')}</ButtonLink>
     </>
   );
 }

@@ -2,6 +2,8 @@ import type { AppServices } from '@/services/repositories';
 import { outsideScheduleReason } from './logic/history';
 import { doseLogSlot, findLogsForSlot } from './logic/slots';
 import type { DoseLog } from './types';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
 /** Why a record was NOT deleted although the user asked for it. Nothing was changed in any case. */
 export type DeleteRecordRefusal =
@@ -60,11 +62,14 @@ export async function deleteOutsideScheduleRecord(input: {
 }
 
 /** Polish text for a refusal. */
-export const deleteRecordRefusalMessages: Record<DeleteRecordRefusal, string> = {
-  'changed-meanwhile':
+export const deleteRecordRefusalMessages: Record<DeleteRecordRefusal, string> = localized(() => ({
+  'changed-meanwhile': t(
     'Ten zapis został w międzyczasie zmieniony (być może w innej karcie), więc nic nie usunięto. Widok został odświeżony.',
-  'now-in-schedule':
+  ),
+  'now-in-schedule': t(
     'Ten zapis należy teraz do aktualnego harmonogramu, więc nic nie usunięto. Cofnij go w widoku dnia.',
-  'conflicting-records':
+  ),
+  'conflicting-records': t(
     'Dla tej dawki zapisano kilka wpisów. Aplikacja niczego nie usunęła, żeby nie skasować niewłaściwego.',
-};
+  ),
+}));

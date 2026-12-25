@@ -1,12 +1,17 @@
 import { NavLink, Outlet } from 'react-router';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useAppMode } from '@/app/appMode';
+import { ReminderPermissionPrompt } from '@/features/reminders/components/ReminderPermissionPrompt';
 import { ReminderSync } from '@/features/reminders/components/ReminderSync';
 import { useReminderServices } from '@/features/reminders/context';
+import { isNativeApp } from '@/platform/nativeApp';
 import { AccountBar } from './AccountBar';
 import { DemoBanner } from './DemoBanner';
 import { MigrationNotice } from './MigrationNotice';
+import { LanguageSwitch } from './LanguageSwitch';
 import { SafetyNote } from './SafetyNote';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
 interface NavigationItem {
   to: string;
@@ -15,20 +20,20 @@ interface NavigationItem {
   end: boolean;
 }
 
-const navigationItems: readonly NavigationItem[] = [
-  { to: '/', label: 'Pulpit', icon: 'dashboard', end: true },
-  { to: '/doses', label: 'Dawki', icon: 'clock', end: false },
-  { to: '/medications', label: 'Leki', icon: 'pill', end: false },
-  { to: '/appointments', label: 'Wizyty', icon: 'calendar', end: false },
-];
+const navigationItems: readonly NavigationItem[] = localized(() => [
+  { to: '/', label: t('Pulpit'), icon: 'dashboard', end: true },
+  { to: '/doses', label: t('Dawki'), icon: 'clock', end: false },
+  { to: '/medications', label: t('Leki'), icon: 'pill', end: false },
+  { to: '/appointments', label: t('Wizyty'), icon: 'calendar', end: false },
+]);
 
 // Only where the phone can raise reminders (the Android app): a browser cannot, so it is not offered there.
-const remindersItem: NavigationItem = {
+const remindersItem: NavigationItem = localized(() => ({
   to: '/reminders',
-  label: 'Alarmy',
+  label: t('Alarmy'),
   icon: 'bell',
   end: false,
-};
+}));
 
 // One <nav> serves both layouts, so assistive technology never meets duplicate navigation:
 // a bar fixed to the bottom of the screen on phones, a vertical list in the sidebar from the
@@ -50,11 +55,12 @@ export function AppShell() {
   return (
     <div className="flex min-h-dvh flex-col md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
       <ReminderSync />
+      <ReminderPermissionPrompt />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold focus:text-brand-700 focus:shadow-lg"
       >
-        Przejdź do treści
+        {t('Przejdź do treści')}
       </a>
 
       <header className="sticky top-0 z-20 border-b border-line bg-surface md:flex md:h-dvh md:flex-col md:border-b-0 md:border-r">
@@ -65,10 +71,10 @@ export function AppShell() {
           >
             <Icon name="pill" />
           </span>
-          <span className="text-xl font-semibold tracking-tight">Pigoowa</span>
+          <span className="text-xl font-semibold tracking-tight">{t('Pigoowa')}</span>
         </div>
         <nav
-          aria-label="Główna nawigacja"
+          aria-label={t('Główna nawigacja')}
           className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface md:static md:border-t-0 md:px-3"
         >
           <ul
@@ -90,7 +96,7 @@ export function AppShell() {
       <div className="flex flex-1 flex-col">
         {mode.kind === 'demo' ? (
           <>
-            <DemoBanner />
+            {!isNativeApp() && <DemoBanner />}
             <MigrationNotice />
           </>
         ) : (
@@ -106,6 +112,9 @@ export function AppShell() {
         </main>
         <footer className="mx-auto w-full max-w-4xl px-4 pb-24 pt-8 sm:px-6 md:px-8 md:pb-8">
           <SafetyNote />
+          <div className="mt-3">
+            <LanguageSwitch />
+          </div>
         </footer>
       </div>
     </div>

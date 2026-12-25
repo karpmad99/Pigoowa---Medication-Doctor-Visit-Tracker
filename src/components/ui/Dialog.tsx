@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { t } from '@/i18n/translate';
 
 interface DialogProps {
   open: boolean;
@@ -78,7 +79,7 @@ export function Dialog({ open, onClose, title, children, footer }: DialogProps) 
             variant="ghost"
             size="sm"
             className="-mr-2 -mt-1 px-2"
-            aria-label="Zamknij okno"
+            aria-label={t('Zamknij okno')}
             onClick={() => dialogRef.current?.close()}
           >
             <Icon name="close" />

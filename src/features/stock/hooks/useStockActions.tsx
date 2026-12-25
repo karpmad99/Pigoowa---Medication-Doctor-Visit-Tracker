@@ -9,6 +9,7 @@ import { getLocalDateInZone } from '@/utils/timeZone';
 import { StockChangeDialog, type StockChangeTarget } from '../components/StockChangeDialog';
 import { StartTrackingDialog } from '../components/StartTrackingDialog';
 import type { StockEvent } from '../types';
+import { t } from '@/i18n/translate';
 
 interface ReverseTarget {
   event: StockEvent;
@@ -66,8 +67,11 @@ export function useStockActions({ onChanged }: { onChanged: () => void }): Stock
     const amount = formatAmount(event.amount, event.unit);
     setFeedback(
       event.kind === 'refill'
-        ? `Uzupełniono zapas leku „${medication.name}”: dodano ${amount}.`
-        : `Zapisano stratę leku „${medication.name}”: odjęto ${amount} od zapasu. To nie jest zapis przyjęcia dawki.`,
+        ? t('Uzupełniono zapas leku „{name}”: dodano {amount}.', { name: medication.name, amount })
+        : t(
+            'Zapisano stratę leku „{name}”: odjęto {amount} od zapasu. To nie jest zapis przyjęcia dawki.',
+            { name: medication.name, amount },
+          ),
     );
     close();
     onChanged();
@@ -80,8 +84,14 @@ export function useStockActions({ onChanged }: { onChanged: () => void }): Stock
     const amount = stock === null ? '' : formatAmount(stock.quantity, stock.unit);
     setFeedback(
       stock?.basis === 'new-package'
-        ? `Zaczęto śledzić zapas leku „${updated.name}” od nowego opakowania: ${amount}. Wcześniejszej pozostałości nie uwzględniamy.`
-        : `Zaczęto śledzić zapas leku „${updated.name}”: policzono ${amount}.`,
+        ? t(
+            'Zaczęto śledzić zapas leku „{name}” od nowego opakowania: {amount}. Wcześniejszej pozostałości nie uwzględniamy.',
+            { name: updated.name, amount },
+          )
+        : t('Zaczęto śledzić zapas leku „{name}”: policzono {amount}.', {
+            name: updated.name,
+            amount,
+          }),
     );
     close();
     onChanged();
@@ -93,7 +103,10 @@ export function useStockActions({ onChanged }: { onChanged: () => void }): Stock
     const outcome = await action.run(() => repositories.stockEvents.reverse(event.id, clock.now()));
     if (outcome.status !== 'success') return;
     setFeedback(
-      `Cofnięto zdarzenie zapasu leku „${medicationName}”: ${formatAmount(event.amount, event.unit)}. Zdarzenie zostaje w historii i nie zmienia szacunku.`,
+      t(
+        'Cofnięto zdarzenie zapasu leku „{medicationName}”: {formatAmount}. Zdarzenie zostaje w historii i nie zmienia szacunku.',
+        { medicationName, formatAmount: formatAmount(event.amount, event.unit) },
+      ),
     );
     close();
     onChanged();
@@ -153,10 +166,12 @@ export function useStockActions({ onChanged }: { onChanged: () => void }): Stock
           open={reverseTarget !== null}
           title={
             reverseTarget === null
-              ? 'Cofnąć zdarzenie?'
-              : `Cofnąć zdarzenie zapasu leku „${reverseTarget.medicationName}”?`
+              ? t('Cofnąć zdarzenie?')
+              : t('Cofnąć zdarzenie zapasu leku „{medicationName}”?', {
+                  medicationName: reverseTarget.medicationName,
+                })
           }
-          confirmLabel="Cofnij zdarzenie"
+          confirmLabel={t('Cofnij zdarzenie')}
           isConfirming={action.isRunning}
           onConfirm={() => {
             void confirmReverse();
@@ -164,14 +179,15 @@ export function useStockActions({ onChanged }: { onChanged: () => void }): Stock
           onCancel={close}
         >
           <p>
-            Zdarzenie przestanie być wliczane w szacunek zapasu, ale zostanie w historii jako
-            cofnięte. Tego nie da się odwrócić.
+            {t(
+              'Zdarzenie przestanie być wliczane w szacunek zapasu, ale zostanie w historii jako cofnięte. Tego nie da się odwrócić.',
+            )}
           </p>
           {reverseTarget !== null && action.error !== null && (
             <p role="alert" className="mt-3 text-sm font-medium text-danger-700">
               {action.error.message}
               {isRollbackFailure(action.error) &&
-                ' Dane mogą być niespójne: odśwież stronę i sprawdź zapas leku.'}
+                t(' Dane mogą być niespójne: odśwież stronę i sprawdź zapas leku.')}
             </p>
           )}
         </ConfirmDialog>

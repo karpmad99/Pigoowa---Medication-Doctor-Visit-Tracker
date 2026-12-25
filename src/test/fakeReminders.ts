@@ -1,5 +1,4 @@
 import { vi, type Mock } from 'vitest';
-import { createAcknowledgedSlots } from '@/features/reminders/acknowledgements';
 import type { ReminderServices } from '@/features/reminders/context';
 import type {
   OpenedReminder,
@@ -7,6 +6,7 @@ import type {
   ReminderScheduler,
 } from '@/features/reminders/scheduler';
 import { createReminderSettingsStore } from '@/features/reminders/settings';
+import { createSnoozedSlots } from '@/features/reminders/snoozes';
 import { createFakeStorage } from './fakeStorage';
 
 type Spy<K extends keyof ReminderScheduler> = Mock<ReminderScheduler[K]>;
@@ -20,6 +20,9 @@ export interface FakeScheduler extends ReminderScheduler {
   replaceAll: Spy<'replaceAll'>;
   cancelSlot: Spy<'cancelSlot'>;
   sendTest: Spy<'sendTest'>;
+  getAlarmVolume: Spy<'getAlarmVolume'>;
+  setAlarmVolume: Spy<'setAlarmVolume'>;
+  previewAlarm: Spy<'previewAlarm'>;
   /** What a tap on a notification would do: calls the registered handlers. */
   open(opened: OpenedReminder): void;
   permission: ReminderPermission;
@@ -44,6 +47,9 @@ export function createFakeScheduler(overrides: { supported?: boolean } = {}): Fa
     replaceAll: vi.fn(() => Promise.resolve()),
     cancelSlot: vi.fn(() => Promise.resolve()),
     sendTest: vi.fn(() => Promise.resolve()),
+    getAlarmVolume: vi.fn(() => Promise.resolve({ level: 4, max: 7 })),
+    setAlarmVolume: vi.fn(() => Promise.resolve()),
+    previewAlarm: vi.fn(() => Promise.resolve()),
     onOpened: (handler) => {
       handlers.add(handler);
       return () => {
@@ -64,6 +70,6 @@ export function createFakeReminderServices(
   return {
     scheduler,
     settings: createReminderSettingsStore(storage),
-    acknowledged: createAcknowledgedSlots(storage),
+    snoozed: createSnoozedSlots(storage),
   };
 }

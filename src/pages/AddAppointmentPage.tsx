@@ -14,9 +14,10 @@ import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useServices } from '@/hooks/useServices';
 import { RepositoryError } from '@/services/errors';
+import { t } from '@/i18n/translate';
 
 export function AddAppointmentPage() {
-  usePageTitle('Dodaj wizytę');
+  usePageTitle(t('Dodaj wizytę'));
   const { clock, timeZone, createId, repositories } = useServices();
   const navigate = useNavigate();
   const action = useAsyncAction({ blockAfterSuccess: true });
@@ -41,7 +42,11 @@ export function AddAppointmentPage() {
       const phase = classifyAppointment(outcome.value, clock.now());
       void navigate(
         phase === 'upcoming' ? '/appointments' : '/appointments?tab=past',
-        flashNotice(`Dodano wizytę: ${appointmentTitle(outcome.value)}.`),
+        flashNotice(
+          t('Dodano wizytę: {appointmentTitle}.', {
+            appointmentTitle: appointmentTitle(outcome.value),
+          }),
+        ),
       );
     }
   };
@@ -49,12 +54,12 @@ export function AddAppointmentPage() {
   return (
     <>
       <PageHeader
-        title="Dodaj wizytę"
-        description="Podaj lekarza lub specjalizację oraz datę i godzinę wizyty."
+        title={t('Dodaj wizytę')}
+        description={t('Podaj lekarza lub specjalizację oraz datę i godzinę wizyty.')}
       />
       <AppointmentForm
         initialValues={initialValues}
-        submitLabel="Dodaj wizytę"
+        submitLabel={t('Dodaj wizytę')}
         isSaving={action.isRunning}
         saveError={action.error}
         timeZone={timeZone}

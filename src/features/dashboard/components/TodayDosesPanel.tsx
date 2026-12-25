@@ -15,6 +15,7 @@ import type { AsyncDataResult } from '@/hooks/useAsyncData';
 import type { LocalDate } from '@/types/primitives';
 import { formatLocalDate } from '@/utils/format';
 import { DashboardPanel } from './DashboardPanel';
+import { t } from '@/i18n/translate';
 
 interface TodayDosesPanelProps {
   medications: AsyncDataResult<Medication[]>;
@@ -53,12 +54,12 @@ export function TodayDosesPanel({
   const nextDose = day === null ? null : selectNextUnrecordedDose(day.doses);
 
   return (
-    <DashboardPanel title="Dzisiejsze dawki" description={formatLocalDate(today)}>
-      {isLoading && <Spinner label="Wczytywanie dzisiejszych dawek…" />}
+    <DashboardPanel title={t('Dzisiejsze dawki')} description={formatLocalDate(today)}>
+      {isLoading && <Spinner label={t('Wczytywanie dzisiejszych dawek…')} />}
 
       {loadError !== undefined && (
         <ErrorState
-          title="Nie udało się wczytać dzisiejszych dawek"
+          title={t('Nie udało się wczytać dzisiejszych dawek')}
           message={loadError.message}
           onRetry={onRetry}
         />
@@ -67,8 +68,10 @@ export function TodayDosesPanel({
       {loadError === undefined && medicationList?.length === 0 && (
         <EmptyState
           icon="pill"
-          title="Nie dodano jeszcze żadnego leku"
-          description="Dodaj lek i jego godziny przyjmowania, a dzisiejsze dawki pojawią się tutaj."
+          title={t('Nie dodano jeszcze żadnego leku')}
+          description={t(
+            'Dodaj lek i jego godziny przyjmowania, a dzisiejsze dawki pojawią się tutaj.',
+          )}
           action={<ButtonLink to="/medications/new">Dodaj pierwszy lek</ButtonLink>}
         />
       )}
@@ -78,8 +81,10 @@ export function TodayDosesPanel({
           {day.doses.length === 0 ? (
             <EmptyState
               icon="calendar"
-              title="Na dziś nie zaplanowano żadnych dawek"
-              description="Żaden lek nie ma dziś godzin przyjmowania. Mogły się skończyć albo jeszcze się nie zacząć."
+              title={t('Na dziś nie zaplanowano żadnych dawek')}
+              description={t(
+                'Żaden lek nie ma dziś godzin przyjmowania. Mogły się skończyć albo jeszcze się nie zacząć.',
+              )}
               action={
                 <ButtonLink to="/doses" variant="secondary">
                   Przejdź do dawek
@@ -90,8 +95,10 @@ export function TodayDosesPanel({
             <>
               {summary !== null && (
                 <p className="text-base text-ink-muted">
-                  Przyjęte: {String(summary.taken)}. Pominięte: {String(summary.skipped)}. Bez
-                  zapisu: {String(summary.unrecorded)}. Razem dziś: {String(summary.total)}.
+                  {t('Przyjęte:')} {String(summary.taken)}
+                  {t('. Pominięte:')} {String(summary.skipped)}
+                  {t('. Bez zapisu:')} {String(summary.unrecorded)}
+                  {t('. Razem dziś:')} {String(summary.total)}.
                 </p>
               )}
               {actions.dialogs}
@@ -116,7 +123,7 @@ export function TodayDosesPanel({
                 ))}
               </ul>
               <ButtonLink to="/doses" variant="secondary">
-                Wszystkie dawki
+                {t('Wszystkie dawki')}
               </ButtonLink>
             </>
           )}

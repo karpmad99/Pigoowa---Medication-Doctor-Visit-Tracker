@@ -12,8 +12,10 @@ import { useServices } from '@/hooks/useServices';
 import { formatLocalDate, pluralize } from '@/utils/format';
 import { getLocalDateInZone, getLocalTimeInZone } from '@/utils/timeZone';
 import { DashboardPanel } from './DashboardPanel';
+import { localized } from '@/i18n/localized';
+import { t } from '@/i18n/translate';
 
-const visitsWord = { one: 'wizyta', few: 'wizyty', many: 'wizyt' };
+const visitsWord = localized(() => ({ one: t('wizyta'), few: t('wizyty'), many: t('wizyt') }));
 const MAX_SHOWN = 3;
 
 /**
@@ -32,12 +34,12 @@ export function UpcomingAppointmentsPanel() {
   const elapsedLabel = appointmentStateLabel('needs-confirmation', 'scheduled');
 
   return (
-    <DashboardPanel title="Najbliższe wizyty">
-      {appointments.isLoading && <Spinner label="Wczytywanie wizyt…" />}
+    <DashboardPanel title={t('Najbliższe wizyty')}>
+      {appointments.isLoading && <Spinner label={t('Wczytywanie wizyt…')} />}
 
       {appointments.error !== undefined && (
         <ErrorState
-          title="Nie udało się wczytać wizyt"
+          title={t('Nie udało się wczytać wizyt')}
           message={appointments.error.message}
           onRetry={appointments.reload}
         />
@@ -46,8 +48,8 @@ export function UpcomingAppointmentsPanel() {
       {appointments.data?.length === 0 && (
         <EmptyState
           icon="calendar"
-          title="Nie dodano jeszcze żadnej wizyty"
-          description="Dodaj wizytę u lekarza, a najbliższe terminy pojawią się tutaj."
+          title={t('Nie dodano jeszcze żadnej wizyty')}
+          description={t('Dodaj wizytę u lekarza, a najbliższe terminy pojawią się tutaj.')}
           action={<ButtonLink to="/appointments/new">Dodaj pierwszą wizytę</ButtonLink>}
         />
       )}
@@ -58,10 +60,17 @@ export function UpcomingAppointmentsPanel() {
             <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-warning-800 bg-warning-50 p-4 text-warning-800">
               <Icon name="alert" />
               <span className="min-w-0 flex-1 basis-40 font-medium">
-                {`${elapsedLabel}: ${String(selection.needsConfirmation)} ${pluralize(selection.needsConfirmation, visitsWord)}. Termin minął, a nie oznaczono, czy się odbyła.`}
+                {t(
+                  '{elapsedLabel}: {needsConfirmation} {pluralize}. Termin minął, a nie oznaczono, czy się odbyła.',
+                  {
+                    elapsedLabel,
+                    needsConfirmation: selection.needsConfirmation,
+                    pluralize: pluralize(selection.needsConfirmation, visitsWord),
+                  },
+                )}
               </span>
               <ButtonLink to="/appointments?tab=past" variant="secondary" size="sm">
-                Potwierdź
+                {t('Potwierdź')}
               </ButtonLink>
             </p>
           )}
@@ -69,8 +78,8 @@ export function UpcomingAppointmentsPanel() {
           {selection.upcoming.length === 0 ? (
             <EmptyState
               icon="calendar"
-              title="Brak nadchodzących wizyt"
-              description="Nie masz zaplanowanych wizyt. Dodaj nową, gdy poznasz termin."
+              title={t('Brak nadchodzących wizyt')}
+              description={t('Nie masz zaplanowanych wizyt. Dodaj nową, gdy poznasz termin.')}
               action={<ButtonLink to="/appointments/new">Dodaj wizytę</ButtonLink>}
             />
           ) : (
@@ -108,12 +117,12 @@ export function UpcomingAppointmentsPanel() {
 
           {selection.upcomingTotal > selection.upcoming.length && (
             <p className="text-base text-ink-muted">
-              Pokazano {String(selection.upcoming.length)} z {String(selection.upcomingTotal)}{' '}
-              nadchodzących wizyt.
+              {t('Pokazano')} {String(selection.upcoming.length)} {t('z')}{' '}
+              {String(selection.upcomingTotal)} {t('nadchodzących wizyt.')}
             </p>
           )}
           <ButtonLink to="/appointments" variant="secondary">
-            Wszystkie wizyty
+            {t('Wszystkie wizyty')}
           </ButtonLink>
         </>
       )}

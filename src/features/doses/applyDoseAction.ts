@@ -10,6 +10,8 @@ import {
   type TakenDetails,
 } from './logic/recording';
 import type { DoseLog, RecordedDoseStatus, ScheduledDose } from './types';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
 /** What the user asked for: record the dose as taken or skipped, or clear its record. */
 export type DoseTarget = RecordedDoseStatus | 'clear';
@@ -142,20 +144,26 @@ export function isConflictRepositoryError(error: RepositoryError): boolean {
 }
 
 /** Polish text for a refusal of the Stage 2 rules. */
-export const doseActionErrorMessages: Record<DoseActionError, string> = {
-  'future-date': 'Nie można zapisać dawki z przyszłego dnia.',
-  'invalid-dose':
+export const doseActionErrorMessages: Record<DoseActionError, string> = localized(() => ({
+  'future-date': t('Nie można zapisać dawki z przyszłego dnia.'),
+  'invalid-dose': t(
     'Ta dawka ma nieprawidłową ilość lub jednostkę, więc nie można jej zapisać. Popraw lek i spróbuj ponownie.',
-  'already-recorded':
+  ),
+  'already-recorded': t(
     'Ta dawka ma już zapis z innym statusem (być może zmieniony w innej karcie). Nic nie zostało nadpisane, a widok został odświeżony.',
-  'record-not-found':
+  ),
+  'record-not-found': t(
     'Zapis tej dawki już nie istnieje (być może został cofnięty w innej karcie). Nic nie zostało zmienione, a widok został odświeżony.',
-  'conflicting-records':
+  ),
+  'conflicting-records': t(
     'Dla tej dawki zapisano kilka wpisów. Aplikacja niczego nie zmieniła, żeby nie usunąć niewłaściwego.',
-  'invalid-amount':
+  ),
+  'invalid-amount': t(
     'Wpisz ilość większą od zera, na przykład 1 lub 0,5 (do 3 miejsc po przecinku).',
-  'note-too-long': 'Notatka może mieć najwyżej 500 znaków.',
-  'details-need-taken': 'Ilość i notatkę można zapisać tylko przy dawce przyjętej.',
-  'record-changed':
+  ),
+  'note-too-long': t('Notatka może mieć najwyżej 500 znaków.'),
+  'details-need-taken': t('Ilość i notatkę można zapisać tylko przy dawce przyjętej.'),
+  'record-changed': t(
     'Zapis tej dawki zmienił się w międzyczasie (być może w innej karcie). Nic nie zostało nadpisane, a widok został odświeżony.',
-};
+  ),
+}));

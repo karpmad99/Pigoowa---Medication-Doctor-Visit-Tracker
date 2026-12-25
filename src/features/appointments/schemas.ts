@@ -6,28 +6,37 @@ import {
   type AppointmentField,
   type AppointmentIssue,
 } from './logic/validation';
+import { t } from '@/i18n/translate';
 
 /** The Polish message for a problem found in the appointment form. */
 export function appointmentIssueMessage(issue: AppointmentIssue): string {
   switch (issue.code) {
     case 'doctor-or-specialty-required':
-      return 'Wpisz lekarza lub specjalizację (wystarczy jedno z nich).';
+      return t('Wpisz lekarza lub specjalizację (wystarczy jedno z nich).');
     case 'invalid-date':
-      return 'Wybierz poprawną datę wizyty.';
+      return t('Wybierz poprawną datę wizyty.');
     case 'invalid-time':
-      return 'Wpisz godzinę wizyty w formacie GG:MM, na przykład 10:30.';
+      return t('Wpisz godzinę wizyty w formacie GG:MM, na przykład 10:30.');
     case 'nonexistent-time':
-      return 'Tej godziny nie ma w wybranym dniu z powodu zmiany czasu. Wybierz inną godzinę.';
+      return t('Tej godziny nie ma w wybranym dniu z powodu zmiany czasu. Wybierz inną godzinę.');
     case 'too-long':
       switch (issue.field) {
         case 'doctorName':
-          return `Nazwa lekarza może mieć najwyżej ${String(APPOINTMENT_LIMITS.doctorName)} znaków.`;
+          return t('Nazwa lekarza może mieć najwyżej {doctorName} znaków.', {
+            doctorName: APPOINTMENT_LIMITS.doctorName,
+          });
         case 'specialty':
-          return `Specjalizacja może mieć najwyżej ${String(APPOINTMENT_LIMITS.specialty)} znaków.`;
+          return t('Specjalizacja może mieć najwyżej {specialty} znaków.', {
+            specialty: APPOINTMENT_LIMITS.specialty,
+          });
         case 'location':
-          return `Miejsce może mieć najwyżej ${String(APPOINTMENT_LIMITS.location)} znaków.`;
+          return t('Miejsce może mieć najwyżej {location} znaków.', {
+            location: APPOINTMENT_LIMITS.location,
+          });
         default:
-          return `Notatki mogą mieć najwyżej ${String(APPOINTMENT_LIMITS.notes)} znaków.`;
+          return t('Notatki mogą mieć najwyżej {notes} znaków.', {
+            notes: APPOINTMENT_LIMITS.notes,
+          });
       }
   }
 }

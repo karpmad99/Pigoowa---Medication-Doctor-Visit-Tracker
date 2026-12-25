@@ -8,15 +8,18 @@ import {
 } from '../logic/stock';
 import type { LowStockThreshold, StockBasis } from '../types';
 import { formatAmount } from '../logic/unitForms';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
-const unavailableReasons: Record<StockUnavailableReason, string> = {
-  'no-stock': 'zapas nie został policzony.',
-  'invalid-data': 'zapisane dane zapasu są nieprawidłowe.',
-  ended: 'lek został zakończony.',
-  'no-schedule': 'lek nie ma harmonogramu.',
-  'incompatible-units':
+const unavailableReasons: Record<StockUnavailableReason, string> = localized(() => ({
+  'no-stock': t('zapas nie został policzony.'),
+  'invalid-data': t('zapisane dane zapasu są nieprawidłowe.'),
+  ended: t('lek został zakończony.'),
+  'no-schedule': t('lek nie ma harmonogramu.'),
+  'incompatible-units': t(
     'jednostka zapasu różni się od jednostki dawki. Edytuj lek i wpisz zapas ponownie.',
-};
+  ),
+}));
 
 interface StockSummaryProps {
   /** `loading`/`failed` describe the intake history the estimate needs, which loads separately. */
@@ -36,17 +39,23 @@ interface StockSummaryProps {
  * The status is always written out, never conveyed by colour alone.
  */
 export function StockSummary({ estimate, threshold, basis }: StockSummaryProps) {
-  if (estimate === 'loading') return <span className="text-ink-muted">Obliczanie zapasu…</span>;
+  if (estimate === 'loading')
+    return <span className="text-ink-muted">{t('Obliczanie zapasu…')}</span>;
   if (estimate === 'failed') {
     return (
       <span>
-        Szacunek niedostępny: nie udało się wczytać historii przyjmowania lub zdarzeń zapasu, z
-        których się go liczy.
+        {t(
+          'Szacunek niedostępny: nie udało się wczytać historii przyjmowania lub zdarzeń zapasu, z których się go liczy.',
+        )}
       </span>
     );
   }
   if (!estimate.available) {
-    return <span>Szacunek niedostępny: {unavailableReasons[estimate.reason]}</span>;
+    return (
+      <span>
+        {t('Szacunek niedostępny:')} {unavailableReasons[estimate.reason]}
+      </span>
+    );
   }
 
   const days = estimate.daysRemaining;
@@ -54,18 +63,29 @@ export function StockSummary({ estimate, threshold, basis }: StockSummaryProps) 
     <span className="flex flex-wrap items-center gap-2">
       <span>
         {estimate.remaining === 0
-          ? `Zapas wyczerpany (${formatAmount(0, estimate.unit)}).`
-          : `Pozostało ok. ${formatAmount(estimate.remaining, estimate.unit)}, wystarczy na ${
-              days === 0
-                ? 'mniej niż 1 dzień'
-                : `ok. ${String(days)} ${pluralize(days, { one: 'dzień', few: 'dni', many: 'dni' })}`
-            }.`}
+          ? t('Zapas wyczerpany ({amount}).', { amount: formatAmount(0, estimate.unit) })
+          : t('Pozostało ok. {amount}, wystarczy na {period}.', {
+              amount: formatAmount(estimate.remaining, estimate.unit),
+              period:
+                days === 0
+                  ? t('mniej niż 1 dzień')
+                  : t('ok. {days} {unit}', {
+                      days,
+                      unit: pluralize(days, {
+                        one: t('dzień'),
+                        few: t('dni'),
+                        many: t('dni'),
+                      }),
+                    }),
+            })}
       </span>
-      {basis === 'new-package' && <Badge tone="info">od nowego opakowania</Badge>}
-      {isLowStock(estimate, threshold) && <Badge tone="warning">Niski zapas</Badge>}
+      {basis === 'new-package' && <Badge tone="info">{t('od nowego opakowania')}</Badge>}
+      {isLowStock(estimate, threshold) && <Badge tone="warning">{t('Niski zapas')}</Badge>}
       {isLowStock(estimate, threshold) && basis === 'new-package' && (
         <span className="basis-full text-ink-muted">
-          To ostrzeżenie dotyczy liczenia od nowego opakowania, bez wcześniejszej pozostałości.
+          {t(
+            'To ostrzeżenie dotyczy liczenia od nowego opakowania, bez wcześniejszej pozostałości.',
+          )}
         </span>
       )}
       {isLowStock(estimate, threshold) &&
@@ -73,8 +93,9 @@ export function StockSummary({ estimate, threshold, basis }: StockSummaryProps) 
         threshold !== null &&
         threshold !== undefined && (
           <span className="basis-full text-ink-muted">
-            Zapas jest na poziomie Twojego progu ({formatAmount(threshold.quantity, threshold.unit)}
-            ) lub poniżej.
+            {t('Zapas jest na poziomie Twojego progu (')}
+            {formatAmount(threshold.quantity, threshold.unit)}
+            {t(') lub poniżej.')}
           </span>
         )}
     </span>

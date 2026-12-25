@@ -7,6 +7,9 @@ import type { Medication, StockBasis } from '@/features/medications/types';
 import { isRollbackFailure, type RepositoryError } from '@/services/errors';
 import type { LocalDate, Timestamp } from '@/types/primitives';
 import { buildStartTracking, type StartTrackingIssueCode } from '../logic/startTracking';
+import { t } from '@/i18n/translate';
+import { unitName } from '@/features/medications/logic/unitForms';
+import { localized } from '@/i18n/localized';
 
 interface StartTrackingDialogProps {
   /** The medication to start tracking, or `null` while the dialog is closed. */
@@ -20,31 +23,35 @@ interface StartTrackingDialogProps {
   onCancel: () => void;
 }
 
-const issueMessages: Record<StartTrackingIssueCode, string> = {
-  'mode-required':
+const issueMessages: Record<StartTrackingIssueCode, string> = localized(() => ({
+  'mode-required': t(
     'Wybierz, jak zaczynasz: policzyłem, ile mam, albo zaczynam od nowego opakowania.',
-  'quantity-required':
+  ),
+  'quantity-required': t(
     'Wpisz ilość. Puste pole nie oznacza zera: jeśli nic nie masz, wpisz 0 (przy wyborze „policzyłem”).',
-  'quantity-invalid':
+  ),
+  'quantity-invalid': t(
     'Wpisz ilość jako liczbę równą lub większą od zera (do 3 miejsc po przecinku).',
-  'package-size-zero': 'Nowe opakowanie musi zawierać więcej niż zero.',
-  'already-tracking': 'Ten lek ma już policzony zapas.',
-  'medication-ended': 'Ten lek jest zakończony, więc nie zaczynamy śledzić jego zapasu.',
-};
+  ),
+  'package-size-zero': t('Nowe opakowanie musi zawierać więcej niż zero.'),
+  'already-tracking': t('Ten lek ma już policzony zapas.'),
+  'medication-ended': t('Ten lek jest zakończony, więc nie zaczynamy śledzić jego zapasu.'),
+}));
 
-const modeOptions: { value: StockBasis; label: string; description: string }[] = [
+const modeOptions: { value: StockBasis; label: string; description: string }[] = localized(() => [
   {
     value: 'counted',
-    label: 'Policzyłem, ile mam teraz',
-    description: 'Wpisz, ile leku masz w tej chwili. Wpisane 0 oznacza, że nic nie zostało.',
+    label: t('Policzyłem, ile mam teraz'),
+    description: t('Wpisz, ile leku masz w tej chwili. Wpisane 0 oznacza, że nic nie zostało.'),
   },
   {
     value: 'new-package',
-    label: 'Zaczynam od nowego opakowania',
-    description:
+    label: t('Zaczynam od nowego opakowania'),
+    description: t(
       'Wpisz, ile jest w nowym opakowaniu. Wcześniejszej pozostałości nie uwzględniamy, więc zapas może być większy, niż pokażemy.',
+    ),
   },
-];
+]);
 
 function StartForm({
   formId,
@@ -69,10 +76,10 @@ function StartForm({
   );
   const quantityLabel =
     mode === 'new-package'
-      ? 'Ile jest w nowym opakowaniu'
+      ? t('Ile jest w nowym opakowaniu')
       : mode === 'counted'
-        ? 'Ile masz teraz'
-        : 'Ilość';
+        ? t('Ile masz teraz')
+        : t('Ilość');
   const modeErrorId = useId();
 
   return (
@@ -98,14 +105,17 @@ function StartForm({
       }}
     >
       <p>
-        Bez policzonego zapasu nie pokazujemy żadnej liczby. Wybierz jeden ze sposobów i wpisz
-        ilość. Nic nie jest zapisywane, dopóki nie potwierdzisz.
+        {t(
+          'Bez policzonego zapasu nie pokazujemy żadnej liczby. Wybierz jeden ze sposobów i wpisz ilość. Nic nie jest zapisywane, dopóki nie potwierdzisz.',
+        )}
       </p>
       <fieldset
         className="space-y-3"
         aria-describedby={modeIssue === undefined ? undefined : modeErrorId}
       >
-        <legend className="text-sm font-semibold text-ink">Jak zaczynasz śledzić zapas?</legend>
+        <legend className="text-sm font-semibold text-ink">
+          {t('Jak zaczynasz śledzić zapas?')}
+        </legend>
         {modeOptions.map((option) => (
           <label
             key={option.value}
@@ -133,7 +143,9 @@ function StartForm({
       </fieldset>
       <FormField
         label={quantityLabel}
-        hint={`W jednostce dawki: ${medication.doseUnit.trim()}. Jednostek nie przeliczamy.`}
+        hint={t('W jednostce dawki: {unit}. Jednostek nie przeliczamy.', {
+          unit: unitName(medication.doseUnit.trim()),
+        })}
         error={quantityIssue === undefined ? undefined : issueMessages[quantityIssue]}
         required
       >
@@ -174,15 +186,17 @@ export function StartTrackingDialog({
       open={medication !== null}
       onClose={onCancel}
       title={
-        medication === null ? 'Zacznij śledzić zapas' : `Zacznij śledzić zapas: ${medication.name}`
+        medication === null
+          ? t('Zacznij śledzić zapas')
+          : t('Zacznij śledzić zapas: {name}', { name: medication.name })
       }
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>
-            Anuluj
+            {t('Anuluj')}
           </Button>
           <Button type="submit" form={formId} isLoading={isSaving}>
-            Zacznij śledzić zapas
+            {t('Zacznij śledzić zapas')}
           </Button>
         </>
       }
@@ -201,7 +215,7 @@ export function StartTrackingDialog({
         <p role="alert" className="mt-4 text-sm font-medium text-danger-700">
           {failure.message}
           {isRollbackFailure(failure) &&
-            ' Dane mogą być niespójne: odśwież stronę i sprawdź zapas leku.'}
+            t(' Dane mogą być niespójne: odśwież stronę i sprawdź zapas leku.')}
         </p>
       )}
     </Dialog>

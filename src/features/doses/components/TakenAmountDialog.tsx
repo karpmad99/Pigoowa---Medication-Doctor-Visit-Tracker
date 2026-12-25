@@ -10,6 +10,8 @@ import { DOSE_NOTE_MAX } from '../logic/limits';
 import type { TakenDetails } from '../logic/recording';
 import { parseTakenDetails, type TakenDetailsIssue } from '../logic/takenDetails';
 import type { ScheduledDose } from '../types';
+import { t } from '@/i18n/translate';
+import { localized } from '@/i18n/localized';
 
 interface TakenAmountDialogProps {
   /** The dose to record or edit, or `null` while the dialog is closed. */
@@ -20,11 +22,14 @@ interface TakenAmountDialogProps {
   onClose: () => void;
 }
 
-const issueMessages: Record<TakenDetailsIssue, string> = {
-  'amount-invalid':
+const issueMessages: Record<TakenDetailsIssue, string> = localized(() => ({
+  'amount-invalid': t(
     'Wpisz ilość większą od zera, na przykład 1 lub 0,5 (do 3 miejsc po przecinku).',
-  'note-too-long': `Notatka może mieć najwyżej ${String(DOSE_NOTE_MAX)} znaków.`,
-};
+  ),
+  'note-too-long': t('Notatka może mieć najwyżej {max} znaków.', {
+    max: DOSE_NOTE_MAX,
+  }),
+}));
 
 /** A quantity as it is typed in Polish: the decimal comma, no thousands separator. */
 function quantityText(value: number): string {
@@ -43,7 +48,7 @@ function DetailsForm({
   onClose: () => void;
 }) {
   const log = dose.log;
-  const editing = log !== null && log.status === 'taken';
+  const editing = log?.status === 'taken';
   const planned = editing ? log.doseAmount : dose.doseAmount;
   const unit = editing ? log.doseUnit : dose.doseUnit;
   const [amount, setAmount] = useState(
@@ -76,15 +81,19 @@ function DetailsForm({
       }}
     >
       <p>
-        Wpisz, ile leku faktycznie zostało przyjęte. Zapisujemy to, co się wydarzyło, obok planu:
-        aplikacja niczego nie ocenia, nie podpowiada dawki i nie zmienia harmonogramu.
+        {t(
+          'Wpisz, ile leku faktycznie zostało przyjęte. Zapisujemy to, co się wydarzyło, obok planu: aplikacja niczego nie ocenia, nie podpowiada dawki i nie zmienia harmonogramu.',
+        )}
       </p>
       <p className="rounded-card border border-line bg-canvas p-3 text-base">
-        Zaplanowano: <strong>{formatAmount(planned, unit)}</strong>. Plan zostaje taki, jaki był.
+        {t('Zaplanowano:')} <strong>{formatAmount(planned, unit)}</strong>
+        {t('. Plan zostaje taki, jaki był.')}
       </p>
       <FormField
-        label="Ile przyjęto"
-        hint={`W jednostce dawki: ${unit.trim()}. Może być więcej albo mniej niż w planie.`}
+        label={t('Ile przyjęto')}
+        hint={t('W jednostce dawki: {trim}. Może być więcej albo mniej niż w planie.', {
+          trim: unit.trim(),
+        })}
         error={issues.includes('amount-invalid') ? issueMessages['amount-invalid'] : undefined}
         required
       >
@@ -102,8 +111,11 @@ function DetailsForm({
         )}
       </FormField>
       <FormField
-        label="Notatka (opcjonalnie)"
-        hint={`Na przykład powód innej ilości, jeśli chcesz go zapamiętać. Nie wpisuj więcej danych, niż potrzebujesz. Do ${String(DOSE_NOTE_MAX)} znaków.`}
+        label={t('Notatka (opcjonalnie)')}
+        hint={t(
+          'Na przykład powód innej ilości, jeśli chcesz go zapamiętać. Nie wpisuj więcej danych, niż potrzebujesz. Do {max} znaków.',
+          { max: DOSE_NOTE_MAX },
+        )}
         error={issues.includes('note-too-long') ? issueMessages['note-too-long'] : undefined}
       >
         {(control) => (
@@ -139,14 +151,18 @@ export function TakenAmountDialog({ dose, isSaving, onSubmit, onClose }: TakenAm
     <Dialog
       open={dose !== null}
       onClose={onClose}
-      title={editing ? `Zmień ilość lub notatkę: ${context}` : `Przyjęto inną ilość: ${context}`}
+      title={
+        editing
+          ? t('Zmień ilość lub notatkę: {context}', { context })
+          : t('Przyjęto inną ilość: {context}', { context })
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Anuluj
+            {t('Anuluj')}
           </Button>
           <Button type="submit" form={formId} isLoading={isSaving}>
-            {editing ? 'Zapisz zmiany' : 'Zapisz jako przyjętą'}
+            {editing ? t('Zapisz zmiany') : t('Zapisz jako przyjętą')}
           </Button>
         </>
       }

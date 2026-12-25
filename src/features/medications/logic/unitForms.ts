@@ -1,3 +1,4 @@
+import { getLocale } from '@/i18n/translate';
 import { formatQuantity } from '@/utils/format';
 import { normalizeUnit } from './units';
 
@@ -46,6 +47,28 @@ const knownUnits: ReadonlyMap<string, UnitForms> = new Map(
 
 const pluralRules = new Intl.PluralRules('pl-PL');
 
+// The English names of the listed units. A unit is STORED as the Polish word (that is what the lists offer and what
+// earlier versions saved), and only shown in English; a unit the person typed is always shown as typed.
+const englishUnits: ReadonlyMap<string, { one: string; other: string }> = new Map(
+  Object.entries({
+    tabletka: { one: 'tablet', other: 'tablets' },
+    kapsułka: { one: 'capsule', other: 'capsules' },
+    ampułka: { one: 'ampoule', other: 'ampoules' },
+    saszetka: { one: 'sachet', other: 'sachets' },
+    dawka: { one: 'dose', other: 'doses' },
+    kropla: { one: 'drop', other: 'drops' },
+    plaster: { one: 'patch', other: 'patches' },
+    czopek: { one: 'suppository', other: 'suppositories' },
+    wstrzyknięcie: { one: 'injection', other: 'injections' },
+  }),
+);
+
+/** A unit as the person reads it: listed units are translated, anything typed by the person is left alone. */
+export function unitName(unit: string): string {
+  if (getLocale() === 'pl') return unit;
+  return englishUnits.get(normalizeUnit(unit))?.one ?? unit;
+}
+
 /**
  * A quantity with its unit as Polish reads it: `1 tabletka`, `2 tabletki`, `5 tabletek`,
  * `1,5 tabletki`, `5 ml`. An unrecognised unit is shown as typed (`2 inhalacja`): correct
@@ -55,6 +78,10 @@ export function formatAmount(quantity: number, unit: string): string {
   const number = formatQuantity(quantity);
   const forms = knownUnits.get(normalizeUnit(unit));
   if (forms === undefined) return `${number} ${unit.trim()}`;
+  if (getLocale() === 'en') {
+    const english = englishUnits.get(normalizeUnit(unit));
+    if (english !== undefined) return `${number} ${quantity === 1 ? english.one : english.other}`;
+  }
   if (!Number.isInteger(quantity)) return `${number} ${forms.fraction}`;
   const category = pluralRules.select(quantity);
   const word = category === 'one' ? forms.one : category === 'few' ? forms.few : forms.many;
