@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pigoowa: karta projektu do portfolio</title>
+    <!--
+      Gotowa karta projektu do wklejenia w portfolio (docs/PORTFOLIO.md). Jeden plik, bez bibliotek:
+      skopiuj ten plik razem z folderem assets/ do projektu portfolio i zmień kolory w :root.
+      Zawartość <section class="pigoowa"> możesz też wkleić do istniejącej strony (razem z <style>).
+    -->
+    <style>
+      :root {
+        --pg-accent: #0f766e;
+        --pg-accent-dark: #115e59;
+        --pg-ink: #14212b;
+        --pg-muted: #4b5b68;
+        --pg-bg: #f1f6f6;
+        --pg-card: #ffffff;
+        --pg-line: #d3dfdf;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: var(--pg-bg);
+        color: var(--pg-ink);
+      }
+
+      .pigoowa {
+        box-sizing: border-box;
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 48px 24px;
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 48px;
+        align-items: center;
+      }
+      .pigoowa *,
+      .pigoowa *::before,
+      .pigoowa *::after {
+        box-sizing: border-box;
+      }
+      .pigoowa h2 {
+        margin: 0 0 8px;
+        font-size: clamp(1.9rem, 4vw, 2.6rem);
+        line-height: 1.1;
+      }
+      .pigoowa .pg-tagline {
+        margin: 0 0 20px;
+        font-size: 1.15rem;
+        color: var(--pg-muted);
+      }
+      .pigoowa p {
+        line-height: 1.6;
+      }
+      .pigoowa ul.pg-points {
+        margin: 0 0 24px;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 10px;
+      }
+      .pigoowa ul.pg-points li {
+        padding-left: 28px;
+        position: relative;
+        line-height: 1.5;
+      }
+      .pigoowa ul.pg-points li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.4em;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--pg-accent);
+      }
+      .pigoowa .pg-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 28px;
+        padding: 0;
+        list-style: none;
+      }
+      .pigoowa .pg-chips li {
+        padding: 4px 12px;
+        border: 1px solid var(--pg-line);
+        border-radius: 999px;
+        background: var(--pg-card);
+        font-size: 0.875rem;
+        color: var(--pg-muted);
+      }
+      .pigoowa .pg-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .pigoowa .pg-button {
+        display: inline-block;
+        padding: 12px 22px;
+        border-radius: 10px;
+        border: 2px solid var(--pg-accent);
+        font-weight: 600;
+        text-decoration: none;
+        color: var(--pg-accent-dark);
+        background: transparent;
+      }
+      .pigoowa .pg-button.primary {
+        background: var(--pg-accent);
+        color: #fff;
+      }
+      .pigoowa .pg-button:hover,
+      .pigoowa .pg-button:focus-visible {
+        background: var(--pg-accent-dark);
+        border-color: var(--pg-accent-dark);
+        color: #fff;
+      }
+      .pigoowa .pg-note {
+        margin: 14px 0 0;
+        font-size: 0.875rem;
+        color: var(--pg-muted);
+      }
+
+      /* The phone with the looping walkthrough. */
+      .pg-device {
+        justify-self: center;
+        width: min(100%, 290px);
+        padding: 10px;
+        border-radius: 38px;
+        background: #0e1a21;
+        box-shadow: 0 24px 50px -18px rgb(14 26 33 / 55%);
+      }
+      .pg-screen {
+        position: relative;
+        overflow: hidden;
+        border-radius: 29px;
+        background: #fff;
+        aspect-ratio: 540 / 1168;
+      }
+      .pg-screen video,
+      .pg-screen img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .pg-gallery {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        justify-items: center;
+        margin-top: 8px;
+      }
+      .pg-gallery figure {
+        margin: 0;
+        width: min(100%, 240px);
+      }
+      .pg-gallery img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border: 1px solid var(--pg-line);
+        border-radius: 22px;
+        background: var(--pg-card);
+      }
+      .pg-gallery figcaption {
+        margin-top: 8px;
+        text-align: center;
+        font-size: 0.875rem;
+        color: var(--pg-muted);
+      }
+      .pg-lang {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        align-items: center;
+        font-size: 0.9rem;
+        color: var(--pg-muted);
+      }
+      .pg-lang button {
+        padding: 6px 14px;
+        border: 1px solid var(--pg-accent);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--pg-accent-dark);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .pg-lang button[aria-pressed='true'] {
+        background: var(--pg-accent);
+        color: #fff;
+      }
+
+      @media (max-width: 800px) {
+        .pigoowa {
+          grid-template-columns: 1fr;
+          gap: 32px;
+        }
+        .pg-gallery {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="pigoowa" aria-labelledby="pg-title">
+      <div>
+        <h2 id="pg-title">Pigoowa</h2>
+        <p class="pg-tagline">
+          Aplikacja do pilnowania leków i wizyt u lekarza: na telefonie i w przeglądarce, po polsku
+          i po angielsku.
+        </p>
+        <ul class="pg-points">
+          <li>
+            <strong>Przypomina o każdej dawce</strong> osobnym powiadomieniem z przyciskami
+            „Przyjęto”, „Drzemka” i „Za 30 min”. Bez odpowiedzi powtarza co 10 minut.
+          </li>
+          <li>
+            <strong>Prywatność z założenia:</strong> brak kont, reklam i serwera. Dane leków nigdy
+            nie opuszczają telefonu.
+          </li>
+          <li>
+            <strong>Zrobiona dla każdego:</strong> duże przyciski, czytelny tekst, język telefonu
+            wybierany automatycznie.
+          </li>
+          <li>
+            <strong>Pod spodem porządny kod:</strong> TypeScript w trybie strict, ponad 2000 testów,
+            testy pilnujące architektury i dostępności, własny wtyk Androida do alarmów.
+          </li>
+        </ul>
+        <ul class="pg-chips" aria-label="Technologie">
+          <li>React 19</li>
+          <li>TypeScript</li>
+          <li>Vite</li>
+          <li>Tailwind CSS 4</li>
+          <li>TanStack Query</li>
+          <li>Zod</li>
+          <li>Capacitor 8 (Android)</li>
+          <li>Playwright</li>
+          <li>Vercel</li>
+        </ul>
+        <div class="pg-actions">
+          <a class="pg-button primary" href="https://pigoowa.com.pl" target="_blank" rel="noopener"
+            >Wypróbuj demo</a
+          >
+          <a
+            class="pg-button"
+            href="https://github.com/karpmad99/Pigoowa---Medication-Doctor-Visit-Tracker"
+            target="_blank"
+            rel="noopener"
+            >Kod na GitHubie</a
+          >
+        </div>
+        <p class="pg-note">
+          Wskazówka: w demo kliknij „Wczytaj przykładowe dane” na Pulpicie, a zobaczysz aplikację z
+          zawartością. Dane są fikcyjne i zostają w Twojej przeglądarce.
+        </p>
+      </div>
+
+      <div class="pg-device">
+        <div class="pg-screen">
+          <video
+            id="pg-video"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            poster="assets/pigoowa-demo-poster.jpg"
+            aria-label="Krótki film pokazujący Pulpit, dawki, leki i wizyty w aplikacji Pigoowa"
+          >
+            <source src="assets/pigoowa-demo.webm" type="video/webm" />
+            <source src="assets/pigoowa-demo.mp4" type="video/mp4" />
+          </video>
+        </div>
+      </div>
+
+      <div class="pg-lang" role="group" aria-label="Język zrzutów ekranu">
+        <span>Zrzuty ekranu:</span>
+        <button type="button" data-lang="pl" aria-pressed="true">Polski</button>
+        <button type="button" data-lang="en" aria-pressed="false">English</button>
+      </div>
+
+      <div class="pg-gallery">
+        <figure>
+          <img data-shot="dashboard-phone" src="assets/dashboard-phone.png" alt="Pulpit aplikacji z dzisiejszymi dawkami" width="780" height="1688" loading="lazy" />
+          <figcaption>Pulpit: dzisiejsze dawki</figcaption>
+        </figure>
+        <figure>
+          <img data-shot="doses-phone" src="assets/doses-phone.png" alt="Lista dawek z przyciskami przyjęcia" width="780" height="1688" loading="lazy" />
+          <figcaption>Dawki: jeden dotyk, żeby zapisać</figcaption>
+        </figure>
+        <figure>
+          <img data-shot="medications-phone" src="assets/medications-phone.png" alt="Lista leków" width="780" height="1688" loading="lazy" />
+          <figcaption>Leki: zapasy i harmonogramy</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <script>
+      // Optional: the language switch of the screenshots, and no moving picture for people who asked for less motion.
+      (function () {
+        var shots = { pl: {}, en: { 'dashboard-phone': 'dashboard-phone-en', 'doses-phone': 'doses-phone-en', 'medications-phone': 'medications-phone-en' } };
+        document.querySelectorAll('.pg-lang button').forEach(function (button) {
+          button.addEventListener('click', function () {
+            var lang = button.getAttribute('data-lang');
+            document.querySelectorAll('.pg-lang button').forEach(function (other) {
+              other.setAttribute('aria-pressed', String(other === button));
+            });
+            document.querySelectorAll('.pg-gallery img').forEach(function (img) {
+              var base = img.getAttribute('data-shot');
+              var file = (shots[lang] && shots[lang][base]) || base;
+              img.src = 'assets/' + file + '.png';
+            });
+          });
+        });
+        var video = document.getElementById('pg-video');
+        if (video && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          video.removeAttribute('autoplay');
+          video.pause();
+          video.setAttribute('controls', '');
+        }
+      })();
+    </script>
+  </body>
+</html>

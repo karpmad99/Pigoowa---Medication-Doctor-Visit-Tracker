@@ -1,10 +1,43 @@
 # Pigoowa
 
-**Medication and doctor appointment tracker** — a web application for organising medications, dosage schedules, intake history and doctor appointments. The user interface is in Polish.
+**Medication and doctor appointment tracker** — a web application for organising medications, dosage schedules, intake history and doctor appointments. The user interface is in Polish and English.
 
-**Live demo: <https://pigoowa-medication-doctor-visit-tra.vercel.app/>**: fictional data only. Everything you enter is kept in your own browser (`localStorage`), unencrypted, so use invented data and never real medical or personal data. See [Deployment](#deployment).
+**Live demo: <https://pigoowa.com.pl>** (also <https://pigoowa-medication-doctor-visit-tra.vercel.app/>): fictional data only. Everything you enter is kept in your own browser (`localStorage`), unencrypted, so use invented data and never real medical or personal data. See [Deployment](#deployment).
+
+## For reviewers: a 2-minute tour
+
+| | |
+|---|---|
+| **What it is** | A medication and doctor-visit tracker for people who must not miss a dose: large buttons, readable text, reminders on the phone. Polish and English, chosen from the phone's language. |
+| **Try it** | Open the [live demo](https://pigoowa.com.pl) and press **"Wczytaj przykładowe dane"** (Load sample data) on the start screen. It fills the app with fictional medicines, doses and visits, then switch the language at the bottom of any screen. |
+| **Watch it** | [A 15-second walkthrough](docs/portfolio/assets/pigoowa-demo.mp4) (phone, Polish and English). |
+| **Android app** | A Capacitor app (`pl.pigoowa`) with native reminders: one notification per dose with *Taken*, *Snooze* and *In 30 min* buttons, repeated every 10 minutes until answered, a normal or a loud alarm sound. Details: [docs/ANDROID.md](docs/ANDROID.md). |
+| **Privacy by design** | No accounts, no ads, no server: the data never leaves the device ([privacy policy](docs/PRIVACY_POLICY.md)). The website is served with a strict Content-Security-Policy. |
+
+<p>
+  <img src="docs/screenshots/dashboard-phone.png" alt="Dashboard on a phone" width="200">
+  <img src="docs/screenshots/doses-phone.png" alt="Doses on a phone" width="200">
+  <img src="docs/screenshots/dashboard-phone-en.png" alt="The same dashboard in English" width="200">
+</p>
+
+**What is worth a look in the code**
+
+- **Layering enforced by tests:** [`src/architecture.test.ts`](src/architecture.test.ts) fails the build when a component imports the storage layer, when `console.*` appears, or when `localStorage` is touched outside one file.
+- **Strict TypeScript and validation:** every stored record is validated with Zod; a corrupted or newer record is never overwritten silently (see the migration and "write gate" tests in `src/services/local`).
+- **Tests:** more than 2,000 unit and component tests (Vitest, Testing Library), end-to-end tests with Playwright, and axe accessibility checks.
+- **A small i18n system without a library:** the Polish sentence is the key (`t('…')`), a test checks that every text has an English version with matching placeholders ([docs/I18N.md](docs/I18N.md)).
+- **Dates and time zones done carefully:** an injectable clock, local dates in an explicit time zone, and plural rules per language (`Intl.PluralRules`).
+- **A custom Android plugin** for notification channels and exact alarms, around the Capacitor local-notifications plugin ([docs/ANDROID.md](docs/ANDROID.md)).
+- **A security review before release:** dependency audit, CSP, narrowed file-provider paths, private lock-screen notifications.
+
+To run it yourself: `npm install`, then `npm run dev` (app), `npm test` (unit tests), `npm run e2e` (browser tests).
+
+<details>
+<summary><strong>Project status and history (long)</strong></summary>
 
 > **Project status: Stages 1–9 are complete; Stage 10 (the Supabase schema and Row Level Security) and Stage 11 (accounts and Supabase persistence) are implemented and verified on a LOCAL Supabase stack only (see [Accounts and the local Supabase stack](#accounts-and-the-local-supabase-stack)): no hosted project exists, and a manual two-account check by the owner is still open. The public demo is unchanged. The MVP is a demo with fictional data kept in the browser, tested end to end and deployed (see [Deployment](#deployment)); the owner checked it on a phone. Stages 1–8 were: scaffold, domain logic, design foundation, data layer, medication management, daily doses and history, doctor appointments, dashboard; stage 9: end-to-end tests, accessibility, demo deployment. A medication feature track (F0–F8, see the roadmap) comes before the database stages: F0 (decisions) and F1 (the storage format migration) are done, F2 (a time field that can be typed) is implemented and awaits a check on real phones, F3 (larger, clearer cards and the pointer to the next dose without a record) is implemented, F4 (dosage form, unit lists and an informational strength) is implemented, F5 (a medication details page and an own low-stock threshold) is implemented, F6 (stock events, a refill action and starting to track the stock) is implemented, F7 (recording wasted medicine, which lowers the estimate and is not a dose) is implemented, F8 (the amount actually taken, with a note, beside the plan) is implemented: the F-track is complete.** The app is a responsive, accessible Polish-language shell (sidebar on desktop, bottom bar on phones). **Pulpit (Dashboard), Leki (Medications), Dawki (Doses) and Wizyty (Appointments) work**: you can add, edit, end and permanently delete medications, mark each day's doses as taken or skipped (and undo that), browse and filter the intake history, see an explained stock estimate, and keep a list of upcoming and past doctor appointments; data is kept in the browser's `localStorage` (fictional/demo data only, see the notice below). All four sections are real screens. Reminders and alarms exist only in the Android app (see [docs/ANDROID.md](docs/ANDROID.md)); the web version has none. Sections marked *(planned)* describe intended behaviour, not existing functionality. Progress is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+</details>
 
 ## Important notice
 
@@ -78,6 +111,7 @@ No environment variables are needed for the demonstration. The two public variab
 | `npm run check:account-bundle` | Builds with the public variables of the local stack and checks that the only key in the bundle is the public one |
 | `npm run db:types` | Regenerates `src/services/supabase/database.types.ts` from the local database |
 | `npm run screenshots` | Regenerates `docs/screenshots` from the fictional demo data (not a test run) |
+| `node scripts/record-demo.mjs` | Records the phone walkthrough video in `docs/portfolio/assets` (dev server running, needs `ffmpeg`) |
 
 ### Running end-to-end tests
 
@@ -253,7 +287,7 @@ What is verified locally:
 
 Checked **by hand by the project owner on the live demo** (not by an automated test, and not repeated by the assistant): the dashboard opens and shows the demo notice; `/medications`, `/doses` and `/appointments` open directly and survive a reload; a fictional medication is saved and is still there after a reload; the security response headers were inspected in the browser's developer tools and with `curl`; `/dev/data` does not offer the development panel.
 
-The owner also reported that the application works well on a phone. **Not checked on the live demo:** the browser console and network requests on the live site, the other routes (`/doses/history`, `/medications/new`, `/appointments/new`, the in-app "not found" page, `/dev/components`), and a screen reader. There is also no Content-Security-Policy, and GitHub Actions has not been observed running (the workflow starts on pushes to `main` and on pull requests, and this repository currently has only the working branch).
+The owner also reported that the application works well on a phone. **Not checked on the live demo:** the browser console and network requests on the live site, the other routes (`/doses/history`, `/medications/new`, `/appointments/new`, the in-app "not found" page, `/dev/components`), and a screen reader. A Content-Security-Policy header is set in `vercel.json` (website only; the Android app is exempt because Capacitor injects an inline script). GitHub Actions has not been observed running (the workflow starts on pushes to `main` and on pull requests, and this repository currently has only the working branch).
 
 **The demo notice.** Every page shows a notice that the data is fictional, is stored only in this browser (`localStorage`), is not encrypted, and that real medical or personal data must not be entered. The notice cannot be dismissed.
 
