@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { SampleDataPrompt } from '@/features/dashboard/components/SampleDataPrompt';
 import { StockPanel } from '@/features/dashboard/components/StockPanel';
 import { TodayDosesPanel } from '@/features/dashboard/components/TodayDosesPanel';
 import { UpcomingAppointmentsPanel } from '@/features/dashboard/components/UpcomingAppointmentsPanel';
@@ -18,6 +20,19 @@ import { t } from '@/i18n/translate';
  * counts and the stock estimate together; appointments are read separately.
  */
 export function DashboardPage() {
+  // Loading the sample data changes the key, which remounts the content and reads everything again.
+  const [dataVersion, setDataVersion] = useState(0);
+  return (
+    <DashboardContent
+      key={dataVersion}
+      onSampleDataLoaded={() => {
+        setDataVersion((version) => version + 1);
+      }}
+    />
+  );
+}
+
+function DashboardContent({ onSampleDataLoaded }: { onSampleDataLoaded: () => void }) {
   usePageTitle(null);
   const { clock, timeZone } = useServices();
   const today = getLocalDateInZone(clock.now(), timeZone);
@@ -38,6 +53,10 @@ export function DashboardPage() {
         description={t('Dzisiejsze dawki, najbliższe wizyty i zapasy leków.')}
       />
       <div className="space-y-10">
+        <SampleDataPrompt
+          medicationsEmpty={medications.data?.length === 0}
+          onLoaded={onSampleDataLoaded}
+        />
         <TodayDosesPanel
           medications={medications}
           doseLogs={doseLogs}

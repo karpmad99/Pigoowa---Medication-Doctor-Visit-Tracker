@@ -77,6 +77,29 @@ test('the demo starts empty: no sample data is shipped or loaded', async ({ page
   expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
 });
 
+test('the visitor can load the sample data from the start screen, and it stays after a reload', async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'Chcesz zobaczyć aplikację w użyciu?' }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Wczytaj przykładowe dane' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Chcesz zobaczyć aplikację w użyciu?' }),
+  ).toHaveCount(0);
+  await expect(page.getByText('Nie dodano jeszcze żadnego leku')).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Pulpit' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Chcesz zobaczyć aplikację w użyciu?' }),
+  ).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test('a medication added in the production build is still there after a reload', async ({
   page,
 }) => {

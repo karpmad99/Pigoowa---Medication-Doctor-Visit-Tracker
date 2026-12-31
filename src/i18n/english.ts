@@ -849,4 +849,9 @@ export const english: Readonly<Record<string, string>> = {
   'Serwer odmówił wykonania tej operacji. Zmiany nie zostały zapisane.':
     'The server refused to perform this operation. The changes were not saved.',
   'Wystąpił nieoczekiwany błąd.': 'An unexpected error occurred.',
+  'Chcesz zobaczyć aplikację w użyciu?': 'Want to see the app in use?',
+  'To wersja demonstracyjna. Wczytaj fikcyjne leki, dawki i wizyty, żeby zobaczyć, jak wygląda aplikacja z danymi. Możesz je później usunąć.':
+    'This is a demo version. Load fictional medicines, doses and visits to see what the app looks like with data. You can delete them later.',
+  'Wczytaj przykładowe dane': 'Load sample data',
+  'Nie udało się wczytać przykładowych danych.': 'Could not load the sample data.',
 };
